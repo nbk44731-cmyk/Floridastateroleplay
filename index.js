@@ -1,7 +1,7 @@
 
 // ===== IMPORTS =====
 import discordpkg from 'discord.js';
-const { Client, GatewayIntentBits } = discordpkg;
+const { Client, GatewayIntentBits, Partials } = discordpkg;
 import sqlite3pkg from 'sqlite3';
 import { DateTime } from 'luxon';
 import dotenv from 'dotenv';
@@ -49,7 +49,13 @@ for (const sql of Object.values(tables)) {
 
 // ===== INITIALIZE BOT =====
 const bot = new Client({
-    intents: Object.values(GatewayIntentBits).filter(v => typeof v === 'number')
+    intents: [
+        GatewayIntentBits.Guilds,
+        GatewayIntentBits.GuildMessages,
+        GatewayIntentBits.MessageContent,
+        GatewayIntentBits.GuildMembers
+    ],
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction]
 });
 
 // ===== UTILITY =====
@@ -62,6 +68,47 @@ function ownerOnlyCheck(interaction) {
 }
 
 // ===== SLASH COMMANDS =====
+const commands = [
+    {
+        name: 'afk',
+        description: 'Set your status to AFK'
+    },
+    {
+        name: 'remindme',
+        description: 'Set a reminder'
+    },
+    {
+        name: 'roleplayrequest',
+        description: 'Submit a roleplay request'
+    },
+    {
+        name: 'infraction',
+        description: 'Manage infractions'
+    },
+    {
+        name: 'help',
+        description: 'Show all available commands'
+    }
+];
+
+// --- PREFIX COMMANDS ---
+const PREFIX = '!';
+
+bot.on('messageCreate', async (message) => {
+    if (!message.content.startsWith(PREFIX) || message.author.bot) return;
+
+    const args = message.content.slice(PREFIX.length).trim().split(/ +/);
+    const command = args.shift().toLowerCase();
+
+    if (command === 'help' || command === 'cmds') {
+        let helpMessage = "**Available Commands:**\n";
+        commands.forEach(cmd => {
+            helpMessage += `\`${PREFIX}${cmd.name}\` - ${cmd.description}\n`;
+        });
+        message.reply(helpMessage);
+    }
+});
+
 // --- AFK ---
 bot.on('interactionCreate', async (interaction) => {
     if (interaction.isCommand() && interaction.commandName === 'afk') {
@@ -96,7 +143,7 @@ bot.on('interactionCreate', async (interaction) => {
 bot.once('ready', async () => {
     console.log(`Logged in as ${bot.user.tag}`);
     const guild = bot.guilds.cache.get(GUILD_ID);
-    await bot.application.commands.set([]); // Sync commands
+    await bot.application.commands.set(commands); // Sync commands
     console.log("✅ Fully OP Bot ready!");
 });
 
