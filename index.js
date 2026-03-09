@@ -3,6 +3,13 @@ const { Client, GatewayIntentBits, Partials } = discordpkg;
 import dotenv from 'dotenv';
 dotenv.config();
 
+process.on('unhandledRejection', (err) => {
+    console.error('Unhandled rejection:', err?.message || err);
+});
+process.on('uncaughtException', (err) => {
+    console.error('Uncaught exception:', err?.message || err);
+});
+
 import { PREFIX, BOT_OWNER_ID, GUILD_ID, ROLES } from './src/config.js';
 import { initDatabase } from './src/database.js';
 import { setupModLogEvents, handleModlogsCommand, setModLogChannel } from './src/modlogs.js';
@@ -54,167 +61,53 @@ const FUN_COMMANDS = ['8ball', 'coinflip', 'roll', 'rps', 'rate', 'choose', 'rev
 const SHIFT_COMMANDS = ['duty', 'clockin', 'offduty', 'clockout', 'shifttime', 'shifttop', 'loa'];
 
 const HELP_CATEGORIES = {
-    'General': [
-        { cmd: '!help / !cmds', desc: 'Show this help menu' }
+    'Moderation': [
+        { cmd: '!warn/kick/ban/bolo <@user> [reason]', desc: 'Moderation actions' },
+        { cmd: '!timeout <@user> <duration> [reason]', desc: 'Timeout a user' },
+        { cmd: '!untimeout/softban/unban <@user>', desc: 'Remove timeout / softban / unban' },
+        { cmd: '!case <id> / !cases <@user>', desc: 'View cases' },
+        { cmd: '!editcase <id> <reason> / !delcase <id>', desc: 'Manage cases' },
+        { cmd: '!role give/take <@user> <@role>', desc: 'Add/remove role' },
+        { cmd: '!nick <@user> <name|reset>', desc: 'Change nickname' },
+        { cmd: '!lockdown start/end [reason]', desc: 'Server lockdown' },
+        { cmd: '!modlogs <@user>', desc: 'View mod logs' }
     ],
-    'Tickets': [
-        { cmd: '!ticketpanel [title]', desc: 'Create a ticket panel with button (staff)' },
-        { cmd: '!claim', desc: 'Claim an open ticket (staff)' },
-        { cmd: '!close', desc: 'Close the current ticket' },
-        { cmd: '!closerequest', desc: 'Request to close a ticket' }
+    'Logging & Security': [
+        { cmd: '!logging <category> <#channel>', desc: 'Set log channel' },
+        { cmd: '!logging disable <category> / status', desc: 'Disable or view logging' },
+        { cmd: '!antiraid enable/disable/settings', desc: 'Anti-raid system' },
+        { cmd: '!automod toggle/words/links/spam/caps', desc: 'Auto-moderation' }
     ],
-    'Points': [
-        { cmd: '!points add <@user> <amount> <reason>', desc: 'Add points to a user (staff)' },
-        { cmd: '!points remove <@user> <amount> <reason>', desc: 'Remove points from a user (staff)' },
-        { cmd: '!points check <@user>', desc: 'Check a user\'s points' },
-        { cmd: '!points reset <@user>', desc: 'Reset a user\'s points (owner)' },
-        { cmd: '!points thresholds', desc: 'View point thresholds' }
+    'Staff Management': [
+        { cmd: '!duty / !offduty', desc: 'Clock in/out of shift' },
+        { cmd: '!shifttime [@user] / !shifttop', desc: 'Shift stats & leaderboard' },
+        { cmd: '!loa request/approve/deny/list/active', desc: 'Leave of absence' },
+        { cmd: '!points add/remove/check/reset <@user>', desc: 'Point system' },
+        { cmd: '!dashboard', desc: 'Get dashboard link' }
     ],
-    'Cases & Moderation': [
-        { cmd: '!warn <@user> [reason]', desc: 'Warn a user (staff)' },
-        { cmd: '!kick <@user> [reason]', desc: 'Kick a user (staff)' },
-        { cmd: '!ban <@user> [reason]', desc: 'Ban a user (staff)' },
-        { cmd: '!bolo <@user> [reason]', desc: 'Create a Ban BOLO (staff)' },
-        { cmd: '!timeout <@user> <duration> [reason]', desc: 'Timeout a user (staff)' },
-        { cmd: '!untimeout <@user>', desc: 'Remove timeout (staff)' },
-        { cmd: '!softban <@user> [reason]', desc: 'Softban to clear messages (staff)' },
-        { cmd: '!unban <user_id> [reason]', desc: 'Unban a user (staff)' },
-        { cmd: '!case <id>', desc: 'View a specific case' },
-        { cmd: '!cases <@user>', desc: 'View all cases for a user' },
-        { cmd: '!editcase <id> <reason>', desc: 'Edit a case reason (staff)' },
-        { cmd: '!delcase <id>', desc: 'Delete a case (staff)' },
-        { cmd: '!role give/take <@user> <@role>', desc: 'Add/remove role (staff)' },
-        { cmd: '!nick <@user> <nickname|reset>', desc: 'Change nickname (staff)' },
-        { cmd: '!lockdown start/end [reason]', desc: 'Server lockdown (staff)' }
+    'Tickets & Applications': [
+        { cmd: '!ticketpanel / !claim / !close', desc: 'Ticket system' },
+        { cmd: '!apply <type> / !appsetup / !appreview', desc: 'Application system' },
+        { cmd: '!suggest / !approve / !deny <id>', desc: 'Suggestions' }
     ],
-    'Logging': [
-        { cmd: '!logging <category> <#channel>', desc: 'Set log channel (staff)' },
-        { cmd: '!logging disable <category>', desc: 'Disable a log category (staff)' },
-        { cmd: '!logging status', desc: 'View logging configuration' },
-        { cmd: 'Categories:', desc: 'messages, members, voice, server, moderation' }
+    'Community': [
+        { cmd: '!invites [@user] / !invitetop', desc: 'Invite tracking' },
+        { cmd: '!rank [@user] / !leaderboard', desc: 'XP & leveling' },
+        { cmd: '!giveaway start/end/reroll', desc: 'Giveaways' },
+        { cmd: '!poll / !quickpoll', desc: 'Polls' },
+        { cmd: '!starboard settings/channel/threshold', desc: 'Starboard' }
     ],
-    'Mod Logs': [
-        { cmd: '!modlogs <@user>', desc: 'View mod logs for a user' },
-        { cmd: '!setlogchannel <#channel>', desc: 'Set the mod log channel (staff)' }
-    ],
-    'Anti-Raid': [
-        { cmd: '!antiraid enable/disable', desc: 'Toggle anti-raid (staff)' },
-        { cmd: '!antiraid settings', desc: 'View anti-raid settings' },
-        { cmd: '!antiraid threshold <joins> <seconds>', desc: 'Set detection threshold' },
-        { cmd: '!antiraid autokick on/off', desc: 'Auto-kick during raids' },
-        { cmd: '!antiraid cooldown <minutes>', desc: 'Set cooldown period' }
-    ],
-    'Invite Tracking': [
-        { cmd: '!invites [@user]', desc: 'View invite stats' },
-        { cmd: '!invitetop', desc: 'Top inviters leaderboard' }
-    ],
-    'Auto-Mod': [
-        { cmd: '!automod', desc: 'View automod settings' },
-        { cmd: '!automod toggle <feature>', desc: 'Toggle a feature' },
-        { cmd: '!automod words <add|remove|list> [word]', desc: 'Manage word filter' },
-        { cmd: '!automod links <whitelist|list> [domain]', desc: 'Manage link filter' },
-        { cmd: '!automod spam <count> <seconds>', desc: 'Set spam threshold' },
-        { cmd: '!automod caps <percentage> [minLen]', desc: 'Set caps threshold' },
-        { cmd: '!automod mentions <max>', desc: 'Set mention limit' }
-    ],
-    'ERLC': [
-        { cmd: '!erlc server', desc: 'View server info' },
-        { cmd: '!erlc players', desc: 'View online players' },
-        { cmd: '!erlc command <:cmd>', desc: 'Execute ERLC command' },
-        { cmd: '!erlc kick/ban <user> <reason>', desc: 'Kick/ban a player' },
-        { cmd: '!erlc message/pm <text>', desc: 'Send message' },
-        { cmd: '!erlc killlogs/commandlogs/modcalls/bans', desc: 'View logs' },
-        { cmd: '!erlc autolog start/stop/channel/interval', desc: 'Auto-logging' },
-        { cmd: '!erlc watch/unwatch/watchlist', desc: 'Watchlist' },
-        { cmd: '!erlc session start/end/active/history', desc: 'Sessions' }
-    ],
-    'Starboard': [
-        { cmd: '!starboard settings', desc: 'View starboard settings' },
-        { cmd: '!starboard channel/threshold/emoji/selfstar/ignore', desc: 'Configure starboard' }
-    ],
-    'Leveling': [
-        { cmd: '!rank [@user]', desc: 'View rank card with XP & level' },
-        { cmd: '!leaderboard / !lb', desc: 'Top 10 XP leaderboard' },
-        { cmd: '!setxp <@user> <amount>', desc: 'Set user XP (staff)' },
-        { cmd: '!levelrole <level> <@role>', desc: 'Set auto-role for level (staff)' },
-        { cmd: '!levelroles', desc: 'View level role rewards' }
-    ],
-    'AFK & Reminders': [
-        { cmd: '!afk [reason]', desc: 'Set yourself as AFK' },
-        { cmd: '!remindme <time> <message>', desc: 'Set a reminder (e.g. 30m, 2h, 1d)' }
-    ],
-    'Welcome & Leave': [
-        { cmd: '!welcome channel/message/autorole/toggle', desc: 'Configure welcome system (staff)' },
-        { cmd: '!leave channel/message', desc: 'Configure leave messages (staff)' }
-    ],
-    'Giveaways': [
-        { cmd: '!giveaway start <time> <winners> <prize>', desc: 'Start a giveaway (staff)' },
-        { cmd: '!giveaway end [msg_id]', desc: 'End giveaway early (staff)' },
-        { cmd: '!giveaway reroll [msg_id]', desc: 'Reroll winners (staff)' },
-        { cmd: '!giveaway list', desc: 'List active giveaways' }
-    ],
-    'Polls': [
-        { cmd: '!poll <question> | <opt1> | <opt2> ...', desc: 'Create a poll (up to 10 options)' },
-        { cmd: '!quickpoll <question>', desc: 'Quick yes/no poll' },
-        { cmd: '!pollresults <message_id>', desc: 'View poll results' }
-    ],
-    'Suggestions': [
-        { cmd: '!suggest <suggestion>', desc: 'Submit a suggestion' },
-        { cmd: '!approve <id> [reason]', desc: 'Approve suggestion (staff)' },
-        { cmd: '!deny <id> [reason]', desc: 'Deny suggestion (staff)' },
-        { cmd: '!suggestions', desc: 'View your pending suggestions' }
-    ],
-    'Applications': [
-        { cmd: '!appsetup <name> | <q1> | <q2>...', desc: 'Create app template (staff)' },
-        { cmd: '!apply <type>', desc: 'Apply via DM questions' },
-        { cmd: '!appreview <id> approve/deny [reason]', desc: 'Review application (staff)' },
-        { cmd: '!applist [status]', desc: 'List applications (staff)' },
-        { cmd: '!apptemplates', desc: 'View available applications' }
-    ],
-    'Shifts & LOA': [
-        { cmd: '!duty / !clockin', desc: 'Start a shift' },
-        { cmd: '!offduty / !clockout', desc: 'End your shift' },
-        { cmd: '!shifttime [@user]', desc: 'View shift time stats' },
-        { cmd: '!shifttop', desc: 'Shift time leaderboard' },
-        { cmd: '!loa request <start> <end> <reason>', desc: 'Request LOA' },
-        { cmd: '!loa approve/deny <id> [reason]', desc: 'Review LOA (staff)' },
-        { cmd: '!loa list / !loa active', desc: 'View LOAs' }
-    ],
-    'Reaction Roles': [
-        { cmd: '!rr create <title>', desc: 'Create reaction role panel (staff)' },
-        { cmd: '!rr add <msg_id> <emoji> <@role>', desc: 'Add role mapping (staff)' },
-        { cmd: '!rr remove <msg_id> <emoji>', desc: 'Remove mapping (staff)' },
-        { cmd: '!rr list', desc: 'List all panels' }
-    ],
-    'Announcements': [
-        { cmd: '!announce <#ch> <message>', desc: 'Send announcement (staff)' },
-        { cmd: '!announcedm <@role> <message>', desc: 'DM role members (staff)' },
-        { cmd: '!embedbuilder', desc: 'Interactive embed builder (staff)' },
-        { cmd: '!editmsg <ch_id> <msg_id> <text>', desc: 'Edit bot message (staff)' },
-        { cmd: '!rules [#channel]', desc: 'Post rules embed (staff)' }
-    ],
-    'Utility': [
-        { cmd: '!userinfo / !whois [@user]', desc: 'User information' },
-        { cmd: '!serverinfo', desc: 'Server information' },
-        { cmd: '!avatar / !banner [@user]', desc: 'Show avatar or banner' },
-        { cmd: '!roleinfo <@role>', desc: 'Role information' },
-        { cmd: '!purge <1-100>', desc: 'Bulk delete messages (staff)' },
-        { cmd: '!lock / !unlock [#channel]', desc: 'Lock/unlock channel (staff)' },
-        { cmd: '!slowmode <seconds>', desc: 'Set slowmode (staff)' },
-        { cmd: '!nick <@user> <name>', desc: 'Change nickname (staff)' },
-        { cmd: '!snipe / !editsnipe', desc: 'Show deleted/edited message' },
-        { cmd: '!membercount', desc: 'Member count breakdown' },
-        { cmd: '!ping / !uptime', desc: 'Bot latency & uptime' },
-        { cmd: '!say / !embed', desc: 'Send message/embed (staff)' }
+    'Utility & ERLC': [
+        { cmd: '!userinfo/serverinfo/avatar/banner', desc: 'Info commands' },
+        { cmd: '!purge <amount> / !lock / !unlock', desc: 'Channel management' },
+        { cmd: '!afk [reason] / !remindme <time> <msg>', desc: 'AFK & reminders' },
+        { cmd: '!erlc server/players/command/session', desc: 'ERLC integration' },
+        { cmd: '!announce / !embed / !rules', desc: 'Announcements' }
     ],
     'Fun': [
-        { cmd: '!8ball <question>', desc: 'Magic 8-ball' },
-        { cmd: '!coinflip / !roll [sides]', desc: 'Flip coin or roll dice' },
-        { cmd: '!rps <choice>', desc: 'Rock paper scissors' },
-        { cmd: '!rate / !choose / !ship', desc: 'Rate, choose, or ship' },
-        { cmd: '!reverse / !mock <text>', desc: 'Text transformations' },
-        { cmd: '!hack / !wanted <@user>', desc: 'Fun user commands' },
-        { cmd: '!fact', desc: 'Random fun fact' }
+        { cmd: '!8ball/coinflip/roll/rps', desc: 'Games & random' },
+        { cmd: '!rate/choose/ship/hack/wanted', desc: 'Fun user commands' },
+        { cmd: '!reverse/mock <text> / !fact', desc: 'Text fun & facts' }
     ]
 };
 
@@ -249,24 +142,18 @@ bot.on('messageCreate', async (message) => {
     try {
         if (command === 'help' || command === 'cmds') {
             const fields = Object.entries(HELP_CATEGORIES).map(([category, cmds]) => ({
-                name: `📁 ${category}`,
+                name: `${category}`,
                 value: cmds.map(c => `\`${c.cmd}\` — ${c.desc}`).join('\n'),
                 inline: false
             }));
-
-            const pageSize = Math.ceil(fields.length / 3);
-            const embeds = [];
-            for (let i = 0; i < 3; i++) {
-                const pageFields = fields.slice(i * pageSize, (i + 1) * pageSize);
-                if (pageFields.length === 0) break;
-                embeds.push({
-                    color: 0x5555FF,
-                    title: `📖 Bot Commands (${i + 1}/${Math.min(3, Math.ceil(fields.length / pageSize))})`,
-                    fields: pageFields,
-                    footer: { text: `Page ${i + 1} | Florida State Roleplay` }
-                });
-            }
-            await message.reply({ embeds });
+            await message.reply({ embeds: [{
+                color: 0x6366f1,
+                title: '📖 FSRP Bot Commands',
+                description: 'Use `!` prefix or slash commands. Staff commands require the Staff role.',
+                fields,
+                footer: { text: 'Florida State Roleplay' },
+                timestamp: new Date().toISOString()
+            }] });
         }
 
         else if (command === 'ticket' || command === 'ticketpanel') await handleTicketPanelCommand(message, args, bot);
@@ -440,18 +327,18 @@ bot.on('interactionCreate', async (interaction) => {
     try {
         if (cmd === 'help') {
             const fields = Object.entries(HELP_CATEGORIES).map(([category, cmds]) => ({
-                name: `📁 ${category}`,
+                name: `${category}`,
                 value: cmds.map(c => `\`${c.cmd}\` — ${c.desc}`).join('\n'),
                 inline: false
             }));
-            const pageSize = Math.ceil(fields.length / 3);
-            const embeds = [];
-            for (let i = 0; i < 3; i++) {
-                const pageFields = fields.slice(i * pageSize, (i + 1) * pageSize);
-                if (pageFields.length === 0) break;
-                embeds.push({ color: 0x5555FF, title: `📖 Bot Commands (${i + 1}/${Math.min(3, Math.ceil(fields.length / pageSize))})`, fields: pageFields, footer: { text: `Page ${i + 1}` } });
-            }
-            return interaction.reply({ embeds });
+            return interaction.reply({ embeds: [{
+                color: 0x6366f1,
+                title: '📖 FSRP Bot Commands',
+                description: 'Use `!` prefix or slash commands. Staff commands require the Staff role.',
+                fields,
+                footer: { text: 'Florida State Roleplay' },
+                timestamp: new Date().toISOString()
+            }] });
         }
 
         if (cmd === 'ticket') {
