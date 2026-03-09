@@ -167,6 +167,10 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         Points
       </div>
+      <div class="nav-item" data-section="cases" onclick="showSection('cases')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M12 18v-6"/><path d="M9 15h6"/></svg>
+        Cases
+      </div>
       <div class="nav-item" data-section="modlogs" onclick="showSection('modlogs')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
         Mod Logs
@@ -178,6 +182,14 @@ tr:hover td{background:rgba(255,255,255,.02)}
       <div class="nav-item" data-section="leaderboard" onclick="showSection('leaderboard')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8m-4-4v4M6 3h12l-1 9a5 5 0 0 1-10 0L6 3zM4 3h16"/></svg>
         Leaderboard
+      </div>
+      <div class="nav-item" data-section="logging" onclick="showSection('logging')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        Logging Config
+      </div>
+      <div class="nav-item" data-section="antiraid" onclick="showSection('antiraid')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Anti-Raid
       </div>
     </nav>
     <div class="sidebar-footer">
@@ -245,6 +257,23 @@ tr:hover td{background:rgba(255,255,255,.02)}
       </div>
     </section>
 
+    <section id="sec-cases" class="section">
+      <h1 class="page-title fade-in">Cases</h1>
+      <div class="tabs fade-in">
+        <button class="tab active" onclick="loadCases('all',this)">All</button>
+        <button class="tab" onclick="loadCases('WARN',this)">Warnings</button>
+        <button class="tab" onclick="loadCases('KICK',this)">Kicks</button>
+        <button class="tab" onclick="loadCases('BAN',this)">Bans</button>
+        <button class="tab" onclick="loadCases('BOLO',this)">BOLOs</button>
+        <button class="tab" onclick="loadCases('TIMEOUT',this)">Timeouts</button>
+        <button class="tab" onclick="loadCases('SOFTBAN',this)">Softbans</button>
+        <button class="tab" onclick="loadCases('UNBAN',this)">Unbans</button>
+      </div>
+      <div class="card fade-in">
+        <div class="card-body" id="casesContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
     <section id="sec-modlogs" class="section">
       <h1 class="page-title fade-in">Mod Logs</h1>
       <div class="card fade-in">
@@ -267,6 +296,20 @@ tr:hover td{background:rgba(255,255,255,.02)}
       <h1 class="page-title fade-in">XP Leaderboard</h1>
       <div class="card fade-in">
         <div class="card-body" id="leaderboardContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-logging" class="section">
+      <h1 class="page-title fade-in">Logging Config</h1>
+      <div class="card fade-in">
+        <div class="card-body" id="loggingContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-antiraid" class="section">
+      <h1 class="page-title fade-in">Anti-Raid</h1>
+      <div class="card fade-in">
+        <div class="card-body" id="antiraidContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
       </div>
     </section>
 
@@ -352,9 +395,12 @@ function showSection(name) {
     loa: () => loadLOA('pending'),
     applications: () => loadApps('pending'),
     points: loadPoints,
+    cases: () => loadCases('all'),
     modlogs: loadModlogs,
     tickets: () => loadTickets('open'),
-    leaderboard: loadLeaderboard
+    leaderboard: loadLeaderboard,
+    logging: loadLogging,
+    antiraid: loadAntiRaid
   };
   if (loaders[name]) loaders[name]();
 }
@@ -580,6 +626,36 @@ async function loadPoints() {
   el.innerHTML = `<table><thead><tr><th>#</th><th>User</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+async function loadCases(type, btn) {
+  setTabActive(btn);
+  setLoading('casesContent');
+  const query = type === 'all' ? '' : `?type=${type}`;
+  const data = await api('/cases' + query);
+  const el = document.getElementById('casesContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No cases found</div>'; return; }
+  const typeStyles = {
+    WARN: { emoji: '⚠️', badge: 'badge-warning', label: 'Warning' },
+    KICK: { emoji: '👢', badge: 'badge-danger', label: 'Kick' },
+    BAN: { emoji: '🔨', badge: 'badge-danger', label: 'Ban' },
+    BOLO: { emoji: '🚨', badge: 'badge-info', label: 'Ban BOLO' },
+    TIMEOUT: { emoji: '⏰', badge: 'badge-warning', label: 'Timeout' },
+    SOFTBAN: { emoji: '🧹', badge: 'badge-danger', label: 'Softban' },
+    UNBAN: { emoji: '✅', badge: 'badge-success', label: 'Unban' }
+  };
+  const rows = data.map(c => {
+    const style = typeStyles[c.type] || { emoji: '📋', badge: 'badge-neutral', label: c.type };
+    return `<tr>
+      <td><strong>#${c.case_id}</strong></td>
+      <td><span class="badge ${style.badge}">${style.emoji} ${style.label}</span></td>
+      <td>${escapeHtml(c.target_id)}</td>
+      <td>${escapeHtml(c.moderator_id)}</td>
+      <td>${escapeHtml(c.reason || '—')}</td>
+      <td>${formatDate(c.timestamp)}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<table><thead><tr><th>Case</th><th>Type</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
 async function loadModlogs() {
   setLoading('modlogsContent');
   const data = await api('/modlogs');
@@ -627,6 +703,44 @@ async function loadLeaderboard() {
     </tr>`;
   }).join('');
   el.innerHTML = `<table><thead><tr><th>#</th><th>User</th><th>Level</th><th>XP</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadLogging() {
+  setLoading('loggingContent');
+  const data = await api('/logging');
+  const el = document.getElementById('loggingContent');
+  if (!data || !data.length) {
+    el.innerHTML = '<div class="empty">No logging channels configured. Use <code>!logging &lt;category&gt; #channel</code> to set up.</div>';
+    return;
+  }
+  const categories = ['messages', 'members', 'voice', 'server', 'moderation'];
+  const rows = categories.map(cat => {
+    const entry = data.find(d => d.category === cat);
+    const status = entry ? `<span style="color:#4ade80">&lt;#${entry.channel_id}&gt;</span>` : '<span style="color:var(--text-muted)">Disabled</span>';
+    return `<tr><td><strong>${cat.charAt(0).toUpperCase() + cat.slice(1)}</strong></td><td>${status}</td></tr>`;
+  }).join('');
+  el.innerHTML = `<table><thead><tr><th>Category</th><th>Channel</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadAntiRaid() {
+  setLoading('antiraidContent');
+  const data = await api('/antiraid');
+  const el = document.getElementById('antiraidContent');
+  if (!data) {
+    el.innerHTML = '<div class="empty">Anti-raid not configured. Use <code>!antiraid enable</code> to set up.</div>';
+    return;
+  }
+  const enabled = data.enabled ? '<span style="color:#4ade80">Enabled</span>' : '<span style="color:#ef4444">Disabled</span>';
+  el.innerHTML = `
+    <table>
+      <tbody>
+        <tr><td><strong>Status</strong></td><td>${enabled}</td></tr>
+        <tr><td><strong>Join Threshold</strong></td><td>${data.join_threshold || 10} joins</td></tr>
+        <tr><td><strong>Time Window</strong></td><td>${data.time_window || 15} seconds</td></tr>
+        <tr><td><strong>Auto-Kick</strong></td><td>${data.auto_kick ? 'Yes' : 'No'}</td></tr>
+        <tr><td><strong>Cooldown</strong></td><td>${data.cooldown || 300} seconds</td></tr>
+      </tbody>
+    </table>`;
 }
 </script>
 </body>

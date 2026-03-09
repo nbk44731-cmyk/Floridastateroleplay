@@ -235,15 +235,117 @@ async function handleSlowmode(message, args) {
 async function handleNick(message, args) {
     if (!isStaff(message.member)) return message.reply('You do not have permission to use this command.');
     const member = message.mentions.members.first();
-    if (!member) return message.reply('Please mention a user. Usage: `!nick <@user> <name>`');
+    if (!member) return message.reply('Please mention a user. Usage: `!nick <@user> <nickname>` or `!nick <@user> reset`');
 
     const name = args.slice(1).join(' ');
-    if (!name) return message.reply('Please provide a nickname.');
+    if (!name) return message.reply('Please provide a nickname or "reset".');
+
+    if (name.toLowerCase() === 'reset') {
+        await member.setNickname(null).catch(() => {
+            return message.reply('I cannot change that user\'s nickname.');
+        });
+        return message.reply(`✅ Reset **${member.user.tag}**'s nickname.`);
+    }
 
     await member.setNickname(name).catch(() => {
         return message.reply('I cannot change that user\'s nickname.');
     });
     return message.reply(`✅ Changed **${member.user.tag}**'s nickname to **${name}**.`);
+}
+
+async function handleRoleCommand(message, args) {
+    if (!isStaff(message.member)) return message.reply('You do not have permission to use this command.');
+    const action = args[0]?.toLowerCase();
+    if (!action || !['give', 'take'].includes(action)) {
+        return message.reply('Usage: `!role give <@user> <@role>` or `!role take <@user> <@role>`');
+    }
+
+    const member = message.mentions.members.first();
+    if (!member) return message.reply('Please mention a user.');
+
+    const role = message.mentions.roles.first();
+    if (!role) return message.reply('Please mention a role.');
+
+    if (role.position >= message.guild.members.me.roles.highest.position) {
+        return message.reply('I cannot manage that role as it is higher than or equal to my highest role.');
+    }
+
+    if (role.position >= message.member.roles.highest.position) {
+        return message.reply('You cannot manage a role higher than or equal to your highest role.');
+    }
+
+    try {
+        if (action === 'give') {
+            await member.roles.add(role);
+            const embed = new EmbedBuilder()
+                .setTitle('✅ Role Added')
+                .setDescription(`Added ${role} to ${member}.`)
+                .setColor('#57F287')
+                .setFooter({ text: `By ${message.author.tag}` })
+                .setTimestamp();
+            return message.channel.send({ embeds: [embed] });
+        } else {
+            await member.roles.remove(role);
+            const embed = new EmbedBuilder()
+                .setTitle('✅ Role Removed')
+                .setDescription(`Removed ${role} from ${member}.`)
+                .setColor('#ED4245')
+                .setFooter({ text: `By ${message.author.tag}` })
+                .setTimestamp();
+            return message.channel.send({ embeds: [embed] });
+        }
+    } catch (err) {
+        return message.reply('Failed to modify the role. Check my permissions.');
+    }
+}
+
+async function handleLockdownCommand(message, args) {
+    if (!isStaff(message.member)) return message.reply('You do not have permission to use this command.');
+    const action = args[0]?.toLowerCase();
+    if (!action || !['start', 'end'].includes(action)) {
+        return message.reply('Usage: `!lockdown start [reason]` or `!lockdown end`');
+    }
+
+    const reason = args.slice(1).join(' ') || 'No reason provided';
+    const textChannels = message.guild.channels.cache.filter(c => c.type === ChannelType.GuildText);
+
+    if (action === 'start') {
+        const embed = new EmbedBuilder()
+            .setTitle('🔒 Server Lockdown Started')
+            .setDescription(`All text channels are being locked.\n**Reason:** ${reason}`)
+            .setColor('#ED4245')
+            .setFooter({ text: `By ${message.author.tag}` })
+            .setTimestamp();
+        await message.channel.send({ embeds: [embed] });
+
+        let locked = 0;
+        for (const [, channel] of textChannels) {
+            try {
+                await channel.permissionOverwrites.edit(message.guild.id, { SendMessages: false });
+                locked++;
+            } catch (err) {}
+        }
+
+        return message.channel.send(`🔒 Lockdown complete. Locked **${locked}** channels.`);
+    } else {
+        const embed = new EmbedBuilder()
+            .setTitle('🔓 Server Lockdown Ended')
+            .setDescription('All text channels are being unlocked.')
+            .setColor('#57F287')
+            .setFooter({ text: `By ${message.author.tag}` })
+            .setTimestamp();
+        await message.channel.send({ embeds: [embed] });
+
+        let unlocked = 0;
+        for (const [, channel] of textChannels) {
+            try {
+                await channel.permissionOverwrites.edit(message.guild.id, { SendMessages: null });
+                unlocked++;
+            } catch (err) {}
+        }
+
+        return message.channel.send(`🔓 Lockdown ended. Unlocked **${unlocked}** channels.`);
+    }
 }
 
 async function handleSnipe(message) {
@@ -352,6 +454,9 @@ async function handleEmbed(message, args) {
     }
 }
 
+export { handleRoleCommand, handleLockdownCommand };
+export const handleNickCommand = handleNick;
+
 export async function handleUtilityCommand(command, message, args, client) {
     switch (command) {
         case 'userinfo':
@@ -374,6 +479,10 @@ export async function handleUtilityCommand(command, message, args, client) {
             return handleSlowmode(message, args);
         case 'nick':
             return handleNick(message, args);
+        case 'role':
+            return handleRoleCommand(message, args);
+        case 'lockdown':
+            return handleLockdownCommand(message, args);
         case 'snipe':
             return handleSnipe(message);
         case 'editsnipe':

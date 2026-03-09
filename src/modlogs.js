@@ -22,7 +22,9 @@ const ACTION_COLORS = {
     'TICKET_CLOSE': 0x8888AA,
     'AUTOMOD': 0xFF00FF,
     'THRESHOLD': 0xFF0044,
-    'ERLC_COMMAND': 0x00DDFF
+    'ERLC_COMMAND': 0x00DDFF,
+    'TIMEOUT': 0xFFAA00,
+    'SOFTBAN': 0xFF4400
 };
 
 let modLogChannelId = null;
@@ -76,57 +78,6 @@ export async function logAction(bot, action, targetId, moderatorId, reason, deta
 }
 
 export function setupModLogEvents(bot) {
-    bot.on('guildBanAdd', async (ban) => {
-        await logAction(bot, 'BAN', ban.user.id, 'SYSTEM', ban.reason || 'No reason', `Banned from ${ban.guild.name}`);
-    });
-
-    bot.on('guildBanRemove', async (ban) => {
-        await logAction(bot, 'UNBAN', ban.user.id, 'SYSTEM', 'Ban removed', `Unbanned from ${ban.guild.name}`);
-    });
-
-    bot.on('guildMemberAdd', async (member) => {
-        await logAction(bot, 'MEMBER_JOIN', member.user.id, 'SYSTEM', 'Member joined', `Account created: ${member.user.createdAt.toISOString()}`);
-    });
-
-    bot.on('guildMemberRemove', async (member) => {
-        await logAction(bot, 'MEMBER_LEAVE', member.user.id, 'SYSTEM', 'Member left', `Roles: ${member.roles.cache.map(r => r.name).join(', ')}`);
-    });
-
-    bot.on('guildMemberUpdate', async (oldMember, newMember) => {
-        const addedRoles = newMember.roles.cache.filter(r => !oldMember.roles.cache.has(r.id));
-        const removedRoles = oldMember.roles.cache.filter(r => !newMember.roles.cache.has(r.id));
-
-        for (const [, role] of addedRoles) {
-            if (role.name === '@everyone') continue;
-            await logAction(bot, 'ROLE_ADD', newMember.user.id, 'SYSTEM', `Role added: ${role.name}`, `Role ID: ${role.id}`);
-        }
-        for (const [, role] of removedRoles) {
-            if (role.name === '@everyone') continue;
-            await logAction(bot, 'ROLE_REMOVE', newMember.user.id, 'SYSTEM', `Role removed: ${role.name}`, `Role ID: ${role.id}`);
-        }
-    });
-
-    bot.on('messageDelete', async (message) => {
-        if (!message.author || message.author.bot) return;
-        const content = message.content ? message.content.substring(0, 500) : '[No content]';
-        await logAction(bot, 'MSG_DELETE', message.author.id, 'SYSTEM', 'Message deleted', `Channel: <#${message.channel.id}>\nContent: ${content}`);
-    });
-
-    bot.on('messageUpdate', async (oldMessage, newMessage) => {
-        if (!oldMessage.author || oldMessage.author.bot) return;
-        if (oldMessage.content === newMessage.content) return;
-        const oldContent = oldMessage.content ? oldMessage.content.substring(0, 250) : '[No content]';
-        const newContent = newMessage.content ? newMessage.content.substring(0, 250) : '[No content]';
-        await logAction(bot, 'MSG_EDIT', oldMessage.author.id, 'SYSTEM', 'Message edited', `Channel: <#${oldMessage.channel.id}>\n**Before:** ${oldContent}\n**After:** ${newContent}`);
-    });
-
-    bot.on('channelCreate', async (channel) => {
-        await logAction(bot, 'CHANNEL_CREATE', 'SYSTEM', 'SYSTEM', 'Channel created', `#${channel.name} (${channel.id})`);
-    });
-
-    bot.on('channelDelete', async (channel) => {
-        await logAction(bot, 'CHANNEL_DELETE', 'SYSTEM', 'SYSTEM', 'Channel deleted', `#${channel.name} (${channel.id})`);
-    });
 }
 
 export async function handleModlogsCommand(message, args) {

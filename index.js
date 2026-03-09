@@ -24,6 +24,11 @@ import { handleFunCommand } from './src/fun.js';
 import { handleReactionRoleCommand, handleReactionRoleReactionAdd, handleReactionRoleButtonInteraction } from './src/reactionroles.js';
 import { handleAnnounceCommand, handleAnnounceDMCommand, handleEmbedBuilderCommand, handleEditMsgCommand, handleRulesCommand } from './src/announce.js';
 import { startDashboard } from './src/dashboard.js';
+import { initCasesTable, handleWarnCommand, handleKickCommand, handleBanCommand, handleBoloCommand, handleCaseCommand, handleCasesCommand, handleEditCaseCommand, handleDeleteCaseCommand, handleTimeoutCommand, handleUntimeoutCommand, handleSoftbanCommand, handleUnbanCommand } from './src/cases.js';
+import { initLogTables, setupLoggingEvents, handleLoggingCommand } from './src/logging.js';
+import { initAntiRaidTable, setupAntiRaid, handleAntiRaidCommand } from './src/antiraid.js';
+import { initInviteTable, setupInviteTracking, handleInvitesCommand, handleInviteTopCommand } from './src/invites.js';
+import { handleRoleCommand, handleNickCommand, handleLockdownCommand } from './src/utility.js';
 
 const TOKEN = process.env.DISCORD_TOKEN;
 
@@ -36,12 +41,15 @@ const bot = new Client({
         GatewayIntentBits.GuildBans,
         GatewayIntentBits.GuildMessageReactions,
         GatewayIntentBits.DirectMessages,
-        GatewayIntentBits.GuildPresences
+        GatewayIntentBits.GuildPresences,
+        GatewayIntentBits.GuildVoiceStates,
+        GatewayIntentBits.GuildInvites,
+        GatewayIntentBits.GuildEmojisAndStickers
     ],
     partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User]
 });
 
-const UTILITY_COMMANDS = ['userinfo', 'serverinfo', 'avatar', 'banner', 'roleinfo', 'purge', 'lock', 'unlock', 'slowmode', 'nick', 'snipe', 'editsnipe', 'whois', 'membercount', 'ping', 'uptime', 'say', 'embed'];
+const UTILITY_COMMANDS = ['userinfo', 'serverinfo', 'avatar', 'banner', 'roleinfo', 'purge', 'lock', 'unlock', 'slowmode', 'snipe', 'editsnipe', 'whois', 'membercount', 'ping', 'uptime', 'say', 'embed'];
 const FUN_COMMANDS = ['8ball', 'coinflip', 'roll', 'rps', 'rate', 'choose', 'reverse', 'mock', 'hack', 'wanted', 'ship', 'fact'];
 const SHIFT_COMMANDS = ['duty', 'clockin', 'offduty', 'clockout', 'shifttime', 'shifttop', 'loa'];
 
@@ -62,9 +70,43 @@ const HELP_CATEGORIES = {
         { cmd: '!points reset <@user>', desc: 'Reset a user\'s points (owner)' },
         { cmd: '!points thresholds', desc: 'View point thresholds' }
     ],
+    'Cases & Moderation': [
+        { cmd: '!warn <@user> [reason]', desc: 'Warn a user (staff)' },
+        { cmd: '!kick <@user> [reason]', desc: 'Kick a user (staff)' },
+        { cmd: '!ban <@user> [reason]', desc: 'Ban a user (staff)' },
+        { cmd: '!bolo <@user> [reason]', desc: 'Create a Ban BOLO (staff)' },
+        { cmd: '!timeout <@user> <duration> [reason]', desc: 'Timeout a user (staff)' },
+        { cmd: '!untimeout <@user>', desc: 'Remove timeout (staff)' },
+        { cmd: '!softban <@user> [reason]', desc: 'Softban to clear messages (staff)' },
+        { cmd: '!unban <user_id> [reason]', desc: 'Unban a user (staff)' },
+        { cmd: '!case <id>', desc: 'View a specific case' },
+        { cmd: '!cases <@user>', desc: 'View all cases for a user' },
+        { cmd: '!editcase <id> <reason>', desc: 'Edit a case reason (staff)' },
+        { cmd: '!delcase <id>', desc: 'Delete a case (staff)' },
+        { cmd: '!role give/take <@user> <@role>', desc: 'Add/remove role (staff)' },
+        { cmd: '!nick <@user> <nickname|reset>', desc: 'Change nickname (staff)' },
+        { cmd: '!lockdown start/end [reason]', desc: 'Server lockdown (staff)' }
+    ],
+    'Logging': [
+        { cmd: '!logging <category> <#channel>', desc: 'Set log channel (staff)' },
+        { cmd: '!logging disable <category>', desc: 'Disable a log category (staff)' },
+        { cmd: '!logging status', desc: 'View logging configuration' },
+        { cmd: 'Categories:', desc: 'messages, members, voice, server, moderation' }
+    ],
     'Mod Logs': [
         { cmd: '!modlogs <@user>', desc: 'View mod logs for a user' },
         { cmd: '!setlogchannel <#channel>', desc: 'Set the mod log channel (staff)' }
+    ],
+    'Anti-Raid': [
+        { cmd: '!antiraid enable/disable', desc: 'Toggle anti-raid (staff)' },
+        { cmd: '!antiraid settings', desc: 'View anti-raid settings' },
+        { cmd: '!antiraid threshold <joins> <seconds>', desc: 'Set detection threshold' },
+        { cmd: '!antiraid autokick on/off', desc: 'Auto-kick during raids' },
+        { cmd: '!antiraid cooldown <minutes>', desc: 'Set cooldown period' }
+    ],
+    'Invite Tracking': [
+        { cmd: '!invites [@user]', desc: 'View invite stats' },
+        { cmd: '!invitetop', desc: 'Top inviters leaderboard' }
     ],
     'Auto-Mod': [
         { cmd: '!automod', desc: 'View automod settings' },
@@ -258,6 +300,25 @@ bot.on('messageCreate', async (message) => {
         else if (command === 'appreview') await handleAppReview(message, args);
         else if (command === 'applist') await handleAppList(message, args);
         else if (command === 'apptemplates') await handleAppTemplates(message);
+        else if (command === 'warn') await handleWarnCommand(message, args, bot);
+        else if (command === 'kick') await handleKickCommand(message, args, bot);
+        else if (command === 'ban') await handleBanCommand(message, args, bot);
+        else if (command === 'bolo') await handleBoloCommand(message, args, bot);
+        else if (command === 'case') await handleCaseCommand(message, args, bot);
+        else if (command === 'cases') await handleCasesCommand(message, args, bot);
+        else if (command === 'editcase') await handleEditCaseCommand(message, args, bot);
+        else if (command === 'delcase') await handleDeleteCaseCommand(message, args, bot);
+        else if (command === 'timeout' || command === 'mute') await handleTimeoutCommand(message, args, bot);
+        else if (command === 'untimeout' || command === 'unmute') await handleUntimeoutCommand(message, args, bot);
+        else if (command === 'softban') await handleSoftbanCommand(message, args, bot);
+        else if (command === 'unban') await handleUnbanCommand(message, args, bot);
+        else if (command === 'role') await handleRoleCommand(message, args);
+        else if (command === 'nick') await handleNickCommand(message, args);
+        else if (command === 'lockdown') await handleLockdownCommand(message, args);
+        else if (command === 'logging') await handleLoggingCommand(message, args);
+        else if (command === 'antiraid') await handleAntiRaidCommand(message, args);
+        else if (command === 'invites') await handleInvitesCommand(message, args);
+        else if (command === 'invitetop') await handleInviteTopCommand(message);
         else if (command === 'rr') await handleReactionRoleCommand(message, args, bot);
         else if (command === 'announce') await handleAnnounceCommand(message, args);
         else if (command === 'announcedm') await handleAnnounceDMCommand(message, args);
@@ -340,7 +401,8 @@ bot.on('interactionCreate', async (interaction) => {
         mentions: {
             users: makeCollection(),
             channels: makeCollection(),
-            roles: makeCollection()
+            roles: makeCollection(),
+            members: makeCollection()
         },
         reply: async (content) => {
             try {
@@ -447,6 +509,191 @@ bot.on('interactionCreate', async (interaction) => {
         }
         else if (cmd === 'duty') await handleShiftCommand(fakeMessage, 'duty', [], bot);
         else if (cmd === 'offduty') await handleShiftCommand(fakeMessage, 'offduty', [], bot);
+        else if (cmd === 'warn') {
+            const user = interaction.options.getUser('user');
+            const reason = interaction.options.getString('reason');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`];
+            if (reason) args.push(reason);
+            await handleWarnCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'kick') {
+            const user = interaction.options.getUser('user');
+            const reason = interaction.options.getString('reason');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`];
+            if (reason) args.push(reason);
+            await handleKickCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'ban') {
+            const user = interaction.options.getUser('user');
+            const reason = interaction.options.getString('reason');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`];
+            if (reason) args.push(reason);
+            await handleBanCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'bolo') {
+            const user = interaction.options.getUser('user');
+            const reason = interaction.options.getString('reason');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`];
+            if (reason) args.push(reason);
+            await handleBoloCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'case') {
+            const id = interaction.options.getInteger('id');
+            args = [String(id)];
+            await handleCaseCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'cases') {
+            const user = interaction.options.getUser('user');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            await handleCasesCommand(fakeMessage, [], bot);
+        }
+        else if (cmd === 'editcase') {
+            const id = interaction.options.getInteger('id');
+            const reason = interaction.options.getString('reason');
+            args = [String(id), reason];
+            await handleEditCaseCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'delcase') {
+            const id = interaction.options.getInteger('id');
+            args = [String(id)];
+            await handleDeleteCaseCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'timeout') {
+            const user = interaction.options.getUser('user');
+            const duration = interaction.options.getString('duration');
+            const reason = interaction.options.getString('reason');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`, duration];
+            if (reason) args.push(reason);
+            await handleTimeoutCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'untimeout') {
+            const user = interaction.options.getUser('user');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`];
+            await handleUntimeoutCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'softban') {
+            const user = interaction.options.getUser('user');
+            const reason = interaction.options.getString('reason');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            args = [`<@${user.id}>`];
+            if (reason) args.push(reason);
+            await handleSoftbanCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'unban') {
+            const userId = interaction.options.getString('user_id');
+            const reason = interaction.options.getString('reason');
+            args = [userId];
+            if (reason) args.push(reason);
+            await handleUnbanCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'role') {
+            const action = interaction.options.getString('action');
+            const user = interaction.options.getUser('user');
+            const role = interaction.options.getRole('role');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                const member = interaction.guild.members.cache.get(user.id) || await interaction.guild.members.fetch(user.id).catch(() => null);
+                if (member) fakeMessage.mentions.members.set(user.id, member);
+                fakeMessage.mentions.members.first = () => member;
+            }
+            if (role) fakeMessage.mentions.roles.set(role.id, role);
+            args = [action, `<@${user.id}>`, `<@&${role.id}>`];
+            await handleRoleCommand(fakeMessage, args);
+        }
+        else if (cmd === 'nick') {
+            const user = interaction.options.getUser('user');
+            const nickname = interaction.options.getString('nickname');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                const member = interaction.guild.members.cache.get(user.id) || await interaction.guild.members.fetch(user.id).catch(() => null);
+                if (member) fakeMessage.mentions.members.set(user.id, member);
+                fakeMessage.mentions.members.first = () => member;
+            }
+            args = [`<@${user.id}>`, nickname];
+            await handleNickCommand(fakeMessage, args);
+        }
+        else if (cmd === 'lockdown') {
+            const action = interaction.options.getString('action');
+            const reason = interaction.options.getString('reason');
+            args = [action];
+            if (reason) args.push(reason);
+            await handleLockdownCommand(fakeMessage, args);
+        }
+        else if (cmd === 'logging') {
+            const category = interaction.options.getString('category');
+            const channel = interaction.options.getChannel('channel');
+            if (category === 'status') {
+                args = ['status'];
+            } else if (!channel) {
+                args = ['disable', category];
+            } else {
+                fakeMessage.mentions.channels.set(channel.id, channel);
+                fakeMessage.mentions.channels.first = () => channel;
+                args = [category];
+            }
+            await handleLoggingCommand(fakeMessage, args);
+        }
+        else if (cmd === 'antiraid') {
+            const action = interaction.options.getString('action');
+            const extra = interaction.options.getString('args');
+            args = [action];
+            if (extra) args.push(...extra.split(' '));
+            await handleAntiRaidCommand(fakeMessage, args);
+        }
+        else if (cmd === 'invites') {
+            const user = interaction.options.getUser('user');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                args = [`<@${user.id}>`];
+            }
+            await handleInvitesCommand(fakeMessage, args);
+        }
+        else if (cmd === 'invitetop') {
+            await handleInviteTopCommand(fakeMessage);
+        }
+        else if (cmd === 'userinfo') {
+            const user = interaction.options.getUser('user');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                args = [`<@${user.id}>`];
+            }
+            await handleUtilityCommand('userinfo', fakeMessage, args, bot);
+        }
+        else if (cmd === 'serverinfo') {
+            await handleUtilityCommand('serverinfo', fakeMessage, [], bot);
+        }
+        else if (cmd === 'avatar') {
+            const user = interaction.options.getUser('user');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                args = [`<@${user.id}>`];
+            }
+            await handleUtilityCommand('avatar', fakeMessage, args, bot);
+        }
+        else if (cmd === 'purge') {
+            const amount = interaction.options.getInteger('amount');
+            const user = interaction.options.getUser('user');
+            args = [String(amount)];
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                args.push(`<@${user.id}>`);
+            }
+            await handleUtilityCommand('purge', fakeMessage, args, bot);
+        }
         else if (cmd === 'setlogchannel') {
             const channel = interaction.options.getChannel('channel');
             if (!interaction.member.roles.cache.has(ROLES.STAFF)) {
@@ -474,6 +721,8 @@ setupModLogEvents(bot);
 setupStarboardEvents(bot);
 setupWelcomeEvents(bot);
 setupSnipeListeners(bot);
+setupLoggingEvents(bot);
+setupAntiRaid(bot);
 
 bot.once('ready', async () => {
     console.log(`Logged in as ${bot.user.tag}`);
@@ -481,10 +730,15 @@ bot.once('ready', async () => {
     await initLevelTables();
     await initApplicationTables();
     await ensureSuggestionsColumns();
+    await initCasesTable();
+    await initLogTables();
+    await initAntiRaidTable();
+    await initInviteTable();
     console.log('Database initialized');
 
     startReminderInterval(bot);
     setupGiveawayInterval(bot);
+    setupInviteTracking(bot);
     startDashboard(bot);
     console.log('Background intervals started, dashboard running on port 5000');
 
@@ -516,7 +770,88 @@ bot.once('ready', async () => {
         { name: 'apply', description: 'Apply for a position', options: [{ name: 'type', description: 'Application type', type: 3, required: true }] },
         { name: 'duty', description: 'Clock in for a shift' },
         { name: 'offduty', description: 'Clock out from your shift' },
-        { name: 'setlogchannel', description: 'Set the mod log channel', options: [{ name: 'channel', description: 'Channel', type: 7, required: true }] }
+        { name: 'setlogchannel', description: 'Set the mod log channel', options: [{ name: 'channel', description: 'Channel', type: 7, required: true }] },
+        { name: 'warn', description: 'Warn a user', options: [
+            { name: 'user', description: 'User to warn', type: 6, required: true },
+            { name: 'reason', description: 'Reason for warning', type: 3, required: false }
+        ]},
+        { name: 'kick', description: 'Kick a user', options: [
+            { name: 'user', description: 'User to kick', type: 6, required: true },
+            { name: 'reason', description: 'Reason for kick', type: 3, required: false }
+        ]},
+        { name: 'ban', description: 'Ban a user', options: [
+            { name: 'user', description: 'User to ban', type: 6, required: true },
+            { name: 'reason', description: 'Reason for ban', type: 3, required: false }
+        ]},
+        { name: 'bolo', description: 'Create a Ban BOLO for a user', options: [
+            { name: 'user', description: 'User to BOLO', type: 6, required: true },
+            { name: 'reason', description: 'Reason for BOLO', type: 3, required: false }
+        ]},
+        { name: 'case', description: 'View a specific case', options: [
+            { name: 'id', description: 'Case ID to look up', type: 4, required: true }
+        ]},
+        { name: 'cases', description: 'View all cases for a user', options: [
+            { name: 'user', description: 'User to check', type: 6, required: true }
+        ]},
+        { name: 'editcase', description: 'Edit a case reason', options: [
+            { name: 'id', description: 'Case ID', type: 4, required: true },
+            { name: 'reason', description: 'New reason', type: 3, required: true }
+        ]},
+        { name: 'delcase', description: 'Delete a case', options: [
+            { name: 'id', description: 'Case ID to delete', type: 4, required: true }
+        ]},
+        { name: 'timeout', description: 'Timeout a user', options: [
+            { name: 'user', description: 'User to timeout', type: 6, required: true },
+            { name: 'duration', description: 'Duration (e.g. 5m, 1h, 1d)', type: 3, required: true },
+            { name: 'reason', description: 'Reason for timeout', type: 3, required: false }
+        ]},
+        { name: 'untimeout', description: 'Remove timeout from a user', options: [
+            { name: 'user', description: 'User to untimeout', type: 6, required: true }
+        ]},
+        { name: 'softban', description: 'Softban a user (ban+unban to clear messages)', options: [
+            { name: 'user', description: 'User to softban', type: 6, required: true },
+            { name: 'reason', description: 'Reason for softban', type: 3, required: false }
+        ]},
+        { name: 'unban', description: 'Unban a user', options: [
+            { name: 'user_id', description: 'User ID to unban', type: 3, required: true },
+            { name: 'reason', description: 'Reason for unban', type: 3, required: false }
+        ]},
+        { name: 'role', description: 'Give or take a role', options: [
+            { name: 'action', description: 'give or take', type: 3, required: true },
+            { name: 'user', description: 'Target user', type: 6, required: true },
+            { name: 'role', description: 'Role to give/take', type: 8, required: true }
+        ]},
+        { name: 'nick', description: 'Change a user nickname', options: [
+            { name: 'user', description: 'Target user', type: 6, required: true },
+            { name: 'nickname', description: 'New nickname (or "reset")', type: 3, required: true }
+        ]},
+        { name: 'lockdown', description: 'Server lockdown', options: [
+            { name: 'action', description: 'start or end', type: 3, required: true },
+            { name: 'reason', description: 'Lockdown reason', type: 3, required: false }
+        ]},
+        { name: 'logging', description: 'Configure logging channels', options: [
+            { name: 'category', description: 'messages, members, voice, server, moderation, or status', type: 3, required: true },
+            { name: 'channel', description: 'Log channel (set) — omit to disable', type: 7, required: false }
+        ]},
+        { name: 'antiraid', description: 'Anti-raid settings', options: [
+            { name: 'action', description: 'enable, disable, settings, threshold, autokick, cooldown', type: 3, required: true },
+            { name: 'args', description: 'Additional arguments', type: 3, required: false }
+        ]},
+        { name: 'invites', description: 'View invite stats', options: [
+            { name: 'user', description: 'User to check', type: 6, required: false }
+        ]},
+        { name: 'invitetop', description: 'Top inviters leaderboard' },
+        { name: 'userinfo', description: 'View user information', options: [
+            { name: 'user', description: 'User to check', type: 6, required: false }
+        ]},
+        { name: 'serverinfo', description: 'View server information' },
+        { name: 'avatar', description: 'View user avatar', options: [
+            { name: 'user', description: 'User to check', type: 6, required: false }
+        ]},
+        { name: 'purge', description: 'Bulk delete messages', options: [
+            { name: 'amount', description: 'Number of messages (1-100)', type: 4, required: true },
+            { name: 'user', description: 'Only delete from this user', type: 6, required: false }
+        ]}
     ];
 
     try {
@@ -526,7 +861,7 @@ bot.once('ready', async () => {
         console.error('Failed to register slash commands:', e.message);
     }
 
-    console.log('All modules loaded: Tickets, Points, ModLogs, AutoMod, ERLC, Starboard, AFK, Reminders, Welcome, Levels, Giveaways, Polls, Suggestions, Applications, Shifts, LOA, Utility, Fun, Reaction Roles, Announcements');
+    console.log('All modules loaded: Tickets, Points, Cases, ModLogs, Logging, AutoMod, ERLC, Starboard, AFK, Reminders, Welcome, Levels, Giveaways, Polls, Suggestions, Applications, Shifts, LOA, Utility, Fun, Reaction Roles, Announcements, Anti-Raid, Invites');
     console.log('Bot is ready!');
 });
 

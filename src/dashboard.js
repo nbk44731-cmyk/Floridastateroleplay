@@ -261,6 +261,53 @@ export function startDashboard(bot) {
     }
   });
 
+  app.get('/api/logging', async (req, res) => {
+    try {
+      const channels = await dbAll("SELECT * FROM log_channels ORDER BY category");
+      res.json(channels);
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to fetch logging config' });
+    }
+  });
+
+  app.get('/api/antiraid', async (req, res) => {
+    try {
+      const settings = await dbGet("SELECT * FROM antiraid_settings LIMIT 1");
+      res.json(settings || { enabled: 0, join_threshold: 10, time_window: 15, auto_kick: 0, cooldown: 5 });
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to fetch anti-raid settings' });
+    }
+  });
+
+  app.get('/api/cases', async (req, res) => {
+    try {
+      const { type, user_id } = req.query;
+      let sql = "SELECT * FROM cases";
+      const params = [];
+      const conditions = [];
+
+      if (type) {
+        conditions.push("type = ?");
+        params.push(type.toUpperCase());
+      }
+      if (user_id) {
+        conditions.push("target_id = ?");
+        params.push(user_id);
+      }
+
+      if (conditions.length > 0) {
+        sql += " WHERE " + conditions.join(" AND ");
+      }
+
+      sql += " ORDER BY case_id DESC LIMIT 100";
+
+      const cases = await dbAll(sql, params);
+      res.json(cases);
+    } catch (err) {
+      res.status(500).json({ error: 'Failed to fetch cases' });
+    }
+  });
+
   app.get('/api/modlogs', async (req, res) => {
     try {
       const logs = await dbAll("SELECT * FROM modlogs ORDER BY timestamp DESC LIMIT 100");

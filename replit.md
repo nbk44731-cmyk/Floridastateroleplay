@@ -1,7 +1,7 @@
 # Florida State Roleplay Discord Bot
 
 ## Overview
-A full-featured Discord bot built with discord.js v14 for managing a Florida State Roleplay (ERLC) community server. 20+ module systems covering moderation, community engagement, staff management, and game integration. Includes a web dashboard for managing shifts, LOA, applications, and more.
+A comprehensive Discord bot built with discord.js v14 for managing a Florida State Roleplay (ERLC) community server. 25+ module systems covering moderation, logging, community engagement, staff management, anti-raid, invite tracking, and game integration. Includes a Melonly-style web dashboard.
 
 ## Architecture
 - **Runtime**: Node.js with ES Modules (`"type": "module"` in package.json)
@@ -9,16 +9,21 @@ A full-featured Discord bot built with discord.js v14 for managing a Florida Sta
 - **Bot Framework**: discord.js v14
 - **Dashboard**: Express.js on port 5000 (runs alongside bot in same process)
 - **Prefix**: `!`
+- **Slash Commands**: 40 registered (under 100 limit)
 - **Workflow**: `node index.js` with webview output on port 5000
 
 ## File Structure
 ```
-index.js              — Entry point, command router, event handlers, help system, dashboard startup
+index.js              — Entry point, command router, event handlers, slash commands
 src/
   config.js           — Constants (IDs, roles, channels, prefix)
-  database.js         — SQLite setup, promisified helpers (dbRun, dbGet, dbAll), all table definitions
+  database.js         — SQLite setup, promisified helpers (dbRun, dbGet, dbAll)
   dashboard.js        — Express web dashboard server with REST API routes
+  cases.js            — Melonly-style case system (warn/kick/ban/bolo/timeout/softban/unban) with case IDs
   modlogs.js          — Mod logging system (auto-logs events + manual lookup)
+  logging.js          — Configurable per-category logging (messages/members/voice/server/moderation)
+  antiraid.js         — Anti-raid detection with join rate monitoring and auto-kick
+  invites.js          — Invite tracking (who invited who, leaderboard)
   tickets.js          — Ticket Tool-style system (button panel, modals, claim/close/transcript)
   points.js           — PRC-style point/warning system with thresholds
   automod.js          — Editable auto-moderation (words, spam, links, caps, mentions)
@@ -32,7 +37,7 @@ src/
   suggestions.js      — Suggestion system with approve/deny workflow
   applications.js     — DM-based application system with templates and review buttons
   shifts.js           — Shift/duty clock-in system + LOA requests
-  utility.js          — Utility commands (userinfo, purge, lock, snipe, etc.)
+  utility.js          — Utility commands (userinfo, purge, lock, snipe, role, nick, lockdown, etc.)
   fun.js              — Fun commands (8ball, coinflip, rps, hack, etc.)
   reactionroles.js    — Reaction role panels with button support
   announce.js         — Announcements, embed builder, rules posting
@@ -44,31 +49,53 @@ dashboard/
 ## Web Dashboard
 - **URL**: Port 5000 (visible in Replit webview)
 - **Auth**: Password-based login using `DASHBOARD_KEY` environment variable
-- **Sections**: Overview stats, Shifts (active/history/leaderboard), LOA (approve/deny), Applications (approve/deny), Points, Mod Logs, Tickets, XP Leaderboard
-- **API**: REST endpoints at `/api/*` — stats, shifts, loa, applications, points, modlogs, tickets, levels
+- **Sections**: Overview, Shifts, LOA, Applications, Points, Cases (with type filters), Mod Logs, Tickets, XP Leaderboard, Logging Config, Anti-Raid
+- **API**: REST endpoints at `/api/*` — stats, shifts, loa, applications, points, cases, modlogs, tickets, levels, logging, antiraid
 
-## Features (20 Bot Modules + Dashboard)
-1. **Ticket System** — Button panel, modal subject, claim/close/transcript/delete
-2. **Point System** — Add/remove/check/reset points with auto-threshold actions
-3. **Mod Logs** — Auto-logs bans, kicks, role changes, message edits/deletes
-4. **Auto-Moderation** — Word filter, spam detection, link filter, caps, mention spam
-5. **ERLC Integration** — Server commands, player list, kill/command/modcall logs, watchlist, sessions
-6. **Starboard** — Configurable emoji, threshold, self-star, channel ignore
-7. **AFK System** — Auto-reply when mentioned, auto-remove on message
-8. **Reminders** — Timed reminders (30s check interval)
-9. **Welcome/Leave** — Rich embed cards, autorole, custom messages with placeholders
-10. **Leveling** — XP gain per message, rank cards, leaderboard, level role rewards
-11. **Giveaways** — Button entry, auto-end, reroll, countdown embeds
-12. **Polls** — Multi-option reaction polls, quick yes/no polls, results with bar charts
-13. **Suggestions** — Submit, approve/deny with embed updates
-14. **Applications** — Template creation, DM question flow, review with buttons
-15. **Shifts/Duty** — Clock in/out, weekly/monthly stats, leaderboard
-16. **LOA** — Request, approve/deny, active LOA tracking
-17. **Reaction Roles** — Panel creation, emoji-role mapping, button support
-18. **Announcements** — Channel/DM announcements, interactive embed builder
-19. **Utility** — userinfo, serverinfo, avatar, banner, purge, lock, snipe, ping, etc.
-20. **Fun** — 8ball, coinflip, roll, rps, rate, choose, mock, hack, wanted, ship, fact
-21. **Web Dashboard** — Full management panel for shifts, LOA, applications, points, logs
+## Features (25+ Modules)
+### Moderation & Cases (Melonly-style)
+- **Case System** — warn, kick, ban, bolo, timeout, softban, unban with auto-incrementing case IDs
+- **Case Management** — view, edit, delete cases; lookup by user; DM notifications to targets
+- **Role Management** — give/take roles via command
+- **Nickname** — force nickname or reset
+- **Server Lockdown** — lock/unlock all text channels
+
+### Logging (Melonly-style)
+- **Configurable Logging** — per-category log channels (messages, members, voice, server, moderation)
+- **Message Logs** — edits, deletes, bulk deletes with content
+- **Member Logs** — joins, leaves, role changes, nickname changes
+- **Voice Logs** — join, leave, move, mute, deafen
+- **Server Logs** — channel/role/emoji create/delete/update
+- **Moderation Logs** — bans, unbans, auto-logged events
+
+### Security
+- **Anti-Raid** — join rate monitoring, auto-kick, configurable thresholds, cooldown
+- **Auto-Moderation** — word filter, spam detection, link filter, caps, mention spam
+- **Invite Tracking** — who invited who, invite leaderboard, join tracking
+
+### Community
+- **Ticket System** — button panel, modal subject, claim/close/transcript
+- **Points** — add/remove/check with auto-threshold actions
+- **Leveling** — XP per message, rank cards, leaderboard, level roles
+- **Giveaways** — button entry, auto-end, reroll
+- **Polls** — multi-option + quick yes/no
+- **Suggestions** — submit, approve/deny
+- **Applications** — template creation, DM flow, review buttons
+- **Starboard** — configurable emoji, threshold, ignore channels
+- **Reaction Roles** — panels with button support
+
+### Staff Management
+- **Shifts** — clock in/out, weekly/monthly stats, leaderboard
+- **LOA** — request, approve/deny, active tracking
+
+### Other
+- **ERLC Integration** — server commands, player list, logs, watchlist, sessions
+- **Welcome/Leave** — rich embeds with autorole
+- **AFK System** — auto-reply when mentioned
+- **Reminders** — timed reminders
+- **Announcements** — channel/DM, embed builder, rules
+- **Utility** — userinfo, serverinfo, avatar, banner, purge, lock, snipe, ping, etc.
+- **Fun** — 8ball, coinflip, roll, rps, rate, choose, mock, hack, wanted, ship, fact
 
 ## Environment Variables
 - `DISCORD_TOKEN` — Discord bot token

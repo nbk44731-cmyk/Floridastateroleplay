@@ -36,7 +36,7 @@ export async function initDatabase() {
         "CREATE TABLE IF NOT EXISTS infractions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, reason TEXT, severity TEXT, staff TEXT, timestamp TEXT)",
         "CREATE TABLE IF NOT EXISTS promotions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, rank TEXT, staff TEXT, timestamp TEXT)",
         "CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, started_by TEXT, start_time TEXT, end_time TEXT)",
-        "CREATE TABLE IF NOT EXISTS cases (id INTEGER PRIMARY KEY AUTOINCREMENT, case_type TEXT, user_id TEXT, reason TEXT, staff TEXT, timestamp TEXT)",
+        "CREATE TABLE IF NOT EXISTS legacy_cases (id INTEGER PRIMARY KEY AUTOINCREMENT, case_type TEXT, user_id TEXT, reason TEXT, staff TEXT, timestamp TEXT)",
         "CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, suggestion TEXT, status TEXT, timestamp TEXT)",
         "CREATE TABLE IF NOT EXISTS rr_roles (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id TEXT, emoji TEXT, role_id TEXT)",
         "CREATE TABLE IF NOT EXISTS tickets (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, channel_id TEXT, subject TEXT, status TEXT DEFAULT 'open', claimed_by TEXT, created_at TEXT, closed_at TEXT)",
