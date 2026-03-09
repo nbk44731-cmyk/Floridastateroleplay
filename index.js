@@ -1,150 +1,171 @@
-
-// ===== IMPORTS =====
 import discordpkg from 'discord.js';
 const { Client, GatewayIntentBits, Partials } = discordpkg;
-import sqlite3pkg from 'sqlite3';
-import { DateTime } from 'luxon';
 import dotenv from 'dotenv';
-
-const sqlite3 = sqlite3pkg.verbose();
 dotenv.config();
 
-// ===== BOT CONFIG =====
+import { PREFIX, BOT_OWNER_ID, GUILD_ID, ROLES } from './src/config.js';
+import { initDatabase } from './src/database.js';
+import { setupModLogEvents, handleModlogsCommand, setModLogChannel } from './src/modlogs.js';
+import { handleTicketCommand, handleClaimCommand, handleCloseCommand } from './src/tickets.js';
+import { handlePointsCommand } from './src/points.js';
+import { processAutomod, handleAutomodCommand } from './src/automod.js';
+import { handleErlcCommand } from './src/erlc.js';
+import { setupStarboardEvents, handleStarboardCommand } from './src/starboard.js';
+
 const TOKEN = process.env.DISCORD_TOKEN;
-const BOT_OWNER_ID = '1372332178905763840';
-const GUILD_ID = '1468369989961646296';
 
-// ===== ROLES =====
-const ROLE_STAFF = '1477506853746507919';
-const ROLE_INFRACTIONS = '1477509558980313221';
-const ROLE_PROMOTIONS = '1477509650688512060';
-const ROLE_SESSIONS = '1477509706355441805';
-
-// ===== CHANNELS =====
-const CHANNEL_INFRACTIONS = '1477507098635141151';
-const CHANNEL_PROMOTIONS = '1477507053504168067';
-const CHANNEL_SESSIONS = '1477507018209366086';
-const CHANNEL_BLACKLIST = '1477504991571873983';
-const CHANNEL_RESTRICTIONS = '1478041498468618424';
-const CHANNEL_CASES = '1468370488882368625';
-const CHANNEL_SUGGESTIONS = '1478041242397835359';
-const CHANNEL_RR = '1478041297502605313';
-
-// ===== DATABASE =====
-const DB_PATH = 'bot_database.sqlite';
-const db = new sqlite3.Database(DB_PATH);
-
-const tables = {
-    "infractions": "CREATE TABLE IF NOT EXISTS infractions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, reason TEXT, severity TEXT, staff TEXT, timestamp TEXT)",
-    "promotions": "CREATE TABLE IF NOT EXISTS promotions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, rank TEXT, staff TEXT, timestamp TEXT)",
-    "sessions": "CREATE TABLE IF NOT EXISTS sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, started_by TEXT, start_time TEXT, end_time TEXT)",
-    "cases": "CREATE TABLE IF NOT EXISTS cases (id INTEGER PRIMARY KEY AUTOINCREMENT, case_type TEXT, user_id INTEGER, reason TEXT, staff TEXT, timestamp TEXT)",
-    "suggestions": "CREATE TABLE IF NOT EXISTS suggestions (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id INTEGER, suggestion TEXT, status TEXT, timestamp TEXT)",
-    "rr_roles": "CREATE TABLE IF NOT EXISTS rr_roles (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id INTEGER, emoji TEXT, role_id INTEGER)"
-};
-
-for (const sql of Object.values(tables)) {
-    db.run(sql);
-}
-
-// ===== INITIALIZE BOT =====
 const bot = new Client({
     intents: [
         GatewayIntentBits.Guilds,
         GatewayIntentBits.GuildMessages,
         GatewayIntentBits.MessageContent,
-        GatewayIntentBits.GuildMembers
+        GatewayIntentBits.GuildMembers,
+        GatewayIntentBits.GuildBans,
+        GatewayIntentBits.GuildMessageReactions
     ],
-    partials: [Partials.Message, Partials.Channel, Partials.Reaction]
+    partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User]
 });
 
-// ===== UTILITY =====
-async function logPermission(userId, action) {
-    db.run("INSERT INTO permission_logs (user_id, action, timestamp) VALUES (?, ?, ?)", [userId, action, DateTime.utc().toISO()]);
-}
-
-function ownerOnlyCheck(interaction) {
-    return interaction.user.id === BOT_OWNER_ID;
-}
-
-// ===== SLASH COMMANDS =====
-const commands = [
-    {
-        name: 'afk',
-        description: 'Set your status to AFK'
-    },
-    {
-        name: 'remindme',
-        description: 'Set a reminder'
-    },
-    {
-        name: 'roleplayrequest',
-        description: 'Submit a roleplay request'
-    },
-    {
-        name: 'infraction',
-        description: 'Manage infractions'
-    },
-    {
-        name: 'help',
-        description: 'Show all available commands'
-    }
-];
-
-// --- PREFIX COMMANDS ---
-const PREFIX = '!';
+const HELP_CATEGORIES = {
+    'General': [
+        { cmd: '!help / !cmds', desc: 'Show this help menu' }
+    ],
+    'Tickets': [
+        { cmd: '!ticket <subject>', desc: 'Open a new support ticket' },
+        { cmd: '!claim', desc: 'Claim an open ticket (staff)' },
+        { cmd: '!close', desc: 'Close the current ticket' }
+    ],
+    'Points': [
+        { cmd: '!points add <@user> <amount> <reason>', desc: 'Add points to a user (staff)' },
+        { cmd: '!points remove <@user> <amount> <reason>', desc: 'Remove points from a user (staff)' },
+        { cmd: '!points check <@user>', desc: 'Check a user\'s points' },
+        { cmd: '!points reset <@user>', desc: 'Reset a user\'s points (owner)' },
+        { cmd: '!points thresholds', desc: 'View point thresholds' }
+    ],
+    'Mod Logs': [
+        { cmd: '!modlogs <@user>', desc: 'View mod logs for a user' },
+        { cmd: '!setlogchannel <#channel>', desc: 'Set the mod log channel (staff)' }
+    ],
+    'Auto-Mod': [
+        { cmd: '!automod', desc: 'View automod settings' },
+        { cmd: '!automod toggle <feature>', desc: 'Toggle a feature (words/spam/links/caps/mentions)' },
+        { cmd: '!automod words <add|remove|list> [word]', desc: 'Manage word filter' },
+        { cmd: '!automod links <whitelist|list> [domain]', desc: 'Manage link filter' },
+        { cmd: '!automod spam <count> <seconds>', desc: 'Set spam threshold' },
+        { cmd: '!automod caps <percentage> [minLength]', desc: 'Set caps threshold' },
+        { cmd: '!automod mentions <max>', desc: 'Set mention limit' }
+    ],
+    'ERLC': [
+        { cmd: '!erlc server', desc: 'View server info' },
+        { cmd: '!erlc players', desc: 'View online players' },
+        { cmd: '!erlc command <:cmd>', desc: 'Execute an ERLC command' },
+        { cmd: '!erlc kick <user> <reason>', desc: 'Kick a player' },
+        { cmd: '!erlc ban <user> <reason>', desc: 'Ban a player' },
+        { cmd: '!erlc message <text>', desc: 'Send server message' },
+        { cmd: '!erlc pm <user> <text>', desc: 'Send private message' },
+        { cmd: '!erlc killlogs', desc: 'View kill logs' },
+        { cmd: '!erlc commandlogs', desc: 'View command logs' },
+        { cmd: '!erlc modcalls', desc: 'View mod calls' },
+        { cmd: '!erlc bans', desc: 'View banned players' }
+    ],
+    'ERLC Auto-Log': [
+        { cmd: '!erlc autolog', desc: 'View auto-log status' },
+        { cmd: '!erlc autolog start', desc: 'Start auto-logging' },
+        { cmd: '!erlc autolog stop', desc: 'Stop auto-logging' },
+        { cmd: '!erlc autolog channel <type> <#ch>', desc: 'Set log channel (kills/commands/modcalls)' },
+        { cmd: '!erlc autolog interval <seconds>', desc: 'Set poll interval' }
+    ],
+    'ERLC Watchlist': [
+        { cmd: '!erlc watch <user> <reason>', desc: 'Add player to watchlist' },
+        { cmd: '!erlc unwatch <user>', desc: 'Remove from watchlist' },
+        { cmd: '!erlc watchlist', desc: 'View watchlist' }
+    ],
+    'ERLC Sessions': [
+        { cmd: '!erlc session start <type>', desc: 'Start an RP session' },
+        { cmd: '!erlc session end', desc: 'End current session' },
+        { cmd: '!erlc session active', desc: 'View active session' },
+        { cmd: '!erlc session history', desc: 'View session history' }
+    ],
+    'Starboard': [
+        { cmd: '!starboard settings', desc: 'View starboard settings' },
+        { cmd: '!starboard channel <#channel>', desc: 'Set starboard channel' },
+        { cmd: '!starboard threshold <number>', desc: 'Set required reactions' },
+        { cmd: '!starboard emoji <emoji>', desc: 'Set starboard emoji' },
+        { cmd: '!starboard selfstar <on|off>', desc: 'Toggle self-starring' },
+        { cmd: '!starboard ignore <#channel>', desc: 'Toggle channel ignore' }
+    ]
+};
 
 bot.on('messageCreate', async (message) => {
-    if (!message.content.startsWith(PREFIX) || message.author.bot) return;
+    if (message.author.bot) return;
+
+    const acted = await processAutomod(message, bot);
+    if (acted) return;
+
+    if (!message.content.startsWith(PREFIX)) return;
 
     const args = message.content.slice(PREFIX.length).trim().split(/ +/);
     const command = args.shift().toLowerCase();
 
-    if (command === 'help' || command === 'cmds') {
-        let helpMessage = "**Available Commands:**\n";
-        commands.forEach(cmd => {
-            helpMessage += `\`${PREFIX}${cmd.name}\` - ${cmd.description}\n`;
-        });
-        message.reply(helpMessage);
+    try {
+        if (command === 'help' || command === 'cmds') {
+            const fields = Object.entries(HELP_CATEGORIES).map(([category, cmds]) => ({
+                name: `📁 ${category}`,
+                value: cmds.map(c => `\`${c.cmd}\` — ${c.desc}`).join('\n'),
+                inline: false
+            }));
+
+            const mid = Math.ceil(fields.length / 2);
+            await message.reply({
+                embeds: [
+                    {
+                        color: 0x5555FF,
+                        title: '📖 Bot Commands (1/2)',
+                        fields: fields.slice(0, mid),
+                        footer: { text: 'Page 1 of 2' }
+                    },
+                    {
+                        color: 0x5555FF,
+                        title: '📖 Bot Commands (2/2)',
+                        fields: fields.slice(mid),
+                        footer: { text: 'Page 2 of 2' }
+                    }
+                ]
+            });
+        }
+
+        else if (command === 'ticket') await handleTicketCommand(message, args, bot);
+        else if (command === 'claim') await handleClaimCommand(message, bot);
+        else if (command === 'close') await handleCloseCommand(message, bot);
+        else if (command === 'points') await handlePointsCommand(message, args, bot);
+        else if (command === 'modlogs') await handleModlogsCommand(message, args);
+        else if (command === 'automod') await handleAutomodCommand(message, args);
+        else if (command === 'erlc') await handleErlcCommand(message, args, bot);
+        else if (command === 'starboard') await handleStarboardCommand(message, args);
+        else if (command === 'setlogchannel') {
+            if (!message.member.roles.cache.has(ROLES.STAFF)) {
+                return message.reply('Only staff can set the log channel.');
+            }
+            const channel = message.mentions.channels.first();
+            if (!channel) return message.reply('Usage: `!setlogchannel <#channel>`');
+            setModLogChannel(channel.id);
+            return message.reply(`✅ Mod log channel set to ${channel}.`);
+        }
+    } catch (e) {
+        console.error(`Command error (${command}):`, e);
+        message.reply('An error occurred while processing that command.').catch(() => {});
     }
 });
 
-// --- AFK ---
-bot.on('interactionCreate', async (interaction) => {
-    if (interaction.isCommand() && interaction.commandName === 'afk') {
-        // Handle AFK commands
-    }
-});
+setupModLogEvents(bot);
+setupStarboardEvents(bot);
 
-// --- REMINDME ---
-bot.on('interactionCreate', async (interaction) => {
-    if (interaction.isCommand() && interaction.commandName === 'remindme') {
-        // Handle RemindMe commands
-    }
-});
-
-// --- ROLEPLAY REQUEST ---
-bot.on('interactionCreate', async (interaction) => {
-    if (interaction.isCommand() && interaction.commandName === 'roleplayrequest') {
-        // Handle Roleplay Request
-    }
-});
-
-// --- INFRACTIONS (with types) ---
-const INFRACTION_TYPES = ["Suspension", "Termination", "Under Investigation", "Strike", "Warning", "Activity Notice", "Verbal Warning"];
-
-bot.on('interactionCreate', async (interaction) => {
-    if (interaction.isCommand() && interaction.commandName === 'infraction') {
-        // Handle Infraction commands
-    }
-});
-
-// ===== RUN THE BOT =====
 bot.once('ready', async () => {
     console.log(`Logged in as ${bot.user.tag}`);
-    const guild = bot.guilds.cache.get(GUILD_ID);
-    await bot.application.commands.set(commands); // Sync commands
-    console.log("✅ Fully OP Bot ready!");
+    await initDatabase();
+    console.log('Database initialized');
+    console.log('All modules loaded: Tickets, Points, ModLogs, AutoMod, ERLC, Starboard');
+    console.log('Bot is ready!');
 });
 
 bot.login(TOKEN);
