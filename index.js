@@ -6,7 +6,7 @@ dotenv.config();
 import { PREFIX, BOT_OWNER_ID, GUILD_ID, ROLES } from './src/config.js';
 import { initDatabase } from './src/database.js';
 import { setupModLogEvents, handleModlogsCommand, setModLogChannel } from './src/modlogs.js';
-import { handleTicketCommand, handleClaimCommand, handleCloseCommand } from './src/tickets.js';
+import { handleTicketCommand, handleClaimCommand, handleCloseCommand, handleCloseRequestCommand, handleTicketButtonInteraction, handleTicketModalSubmit, handleTicketPanelCommand } from './src/tickets.js';
 import { handlePointsCommand } from './src/points.js';
 import { processAutomod, handleAutomodCommand } from './src/automod.js';
 import { handleErlcCommand } from './src/erlc.js';
@@ -31,9 +31,10 @@ const HELP_CATEGORIES = {
         { cmd: '!help / !cmds', desc: 'Show this help menu' }
     ],
     'Tickets': [
-        { cmd: '!ticket <subject>', desc: 'Open a new support ticket' },
+        { cmd: '!ticketpanel [title]', desc: 'Create a ticket panel with button (staff)' },
         { cmd: '!claim', desc: 'Claim an open ticket (staff)' },
-        { cmd: '!close', desc: 'Close the current ticket' }
+        { cmd: '!close', desc: 'Close the current ticket' },
+        { cmd: '!closerequest', desc: 'Request to close a ticket' }
     ],
     'Points': [
         { cmd: '!points add <@user> <amount> <reason>', desc: 'Add points to a user (staff)' },
@@ -139,9 +140,10 @@ bot.on('messageCreate', async (message) => {
             });
         }
 
-        else if (command === 'ticket') await handleTicketCommand(message, args, bot);
+        else if (command === 'ticket' || command === 'ticketpanel') await handleTicketPanelCommand(message, args, bot);
         else if (command === 'claim') await handleClaimCommand(message, bot);
         else if (command === 'close') await handleCloseCommand(message, bot);
+        else if (command === 'closerequest') await handleCloseRequestCommand(message, bot);
         else if (command === 'points') await handlePointsCommand(message, args, bot);
         else if (command === 'modlogs') await handleModlogsCommand(message, args);
         else if (command === 'automod') await handleAutomodCommand(message, args);
@@ -163,6 +165,34 @@ bot.on('messageCreate', async (message) => {
 });
 
 bot.on('interactionCreate', async (interaction) => {
+    if (interaction.isButton()) {
+        if (interaction.customId.startsWith('ticket_')) {
+            try {
+                await handleTicketButtonInteraction(interaction, bot);
+            } catch (e) {
+                console.error('Button error:', e);
+                if (!interaction.replied && !interaction.deferred) {
+                    interaction.reply({ content: 'An error occurred.', ephemeral: true }).catch(() => {});
+                }
+            }
+        }
+        return;
+    }
+
+    if (interaction.isModalSubmit()) {
+        if (interaction.customId === 'ticket_modal') {
+            try {
+                await handleTicketModalSubmit(interaction, bot);
+            } catch (e) {
+                console.error('Modal error:', e);
+                if (!interaction.replied && !interaction.deferred) {
+                    interaction.reply({ content: 'An error occurred.', ephemeral: true }).catch(() => {});
+                }
+            }
+        }
+        return;
+    }
+
     if (!interaction.isChatInputCommand()) return;
 
     const fakeMessage = {
