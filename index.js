@@ -23,6 +23,7 @@ import { setupSnipeListeners, handleUtilityCommand } from './src/utility.js';
 import { handleFunCommand } from './src/fun.js';
 import { handleReactionRoleCommand, handleReactionRoleReactionAdd, handleReactionRoleButtonInteraction } from './src/reactionroles.js';
 import { handleAnnounceCommand, handleAnnounceDMCommand, handleEmbedBuilderCommand, handleEditMsgCommand, handleRulesCommand } from './src/announce.js';
+import { startDashboard } from './src/dashboard.js';
 
 const TOKEN = process.env.DISCORD_TOKEN;
 
@@ -484,7 +485,8 @@ bot.once('ready', async () => {
 
     startReminderInterval(bot);
     setupGiveawayInterval(bot);
-    console.log('Background intervals started');
+    startDashboard(bot);
+    console.log('Background intervals started, dashboard running on port 5000');
 
     const slashCommands = [
         { name: 'help', description: 'Show all available commands' },

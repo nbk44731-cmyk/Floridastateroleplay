@@ -1,21 +1,23 @@
 # Florida State Roleplay Discord Bot
 
 ## Overview
-A full-featured Discord bot built with discord.js v14 for managing a Florida State Roleplay (ERLC) community server. 20+ module systems covering moderation, community engagement, staff management, and game integration.
+A full-featured Discord bot built with discord.js v14 for managing a Florida State Roleplay (ERLC) community server. 20+ module systems covering moderation, community engagement, staff management, and game integration. Includes a web dashboard for managing shifts, LOA, applications, and more.
 
 ## Architecture
 - **Runtime**: Node.js with ES Modules (`"type": "module"` in package.json)
 - **Database**: SQLite via `sqlite3` package (`bot_database.sqlite`)
 - **Bot Framework**: discord.js v14
+- **Dashboard**: Express.js on port 5000 (runs alongside bot in same process)
 - **Prefix**: `!`
-- **Deployment**: Runs via Replit VM deployment (dev workflow should be stopped before deploying to prevent double replies)
+- **Workflow**: `node index.js` with webview output on port 5000
 
 ## File Structure
 ```
-index.js              — Entry point, command router, event handlers, help system
+index.js              — Entry point, command router, event handlers, help system, dashboard startup
 src/
   config.js           — Constants (IDs, roles, channels, prefix)
   database.js         — SQLite setup, promisified helpers (dbRun, dbGet, dbAll), all table definitions
+  dashboard.js        — Express web dashboard server with REST API routes
   modlogs.js          — Mod logging system (auto-logs events + manual lookup)
   tickets.js          — Ticket Tool-style system (button panel, modals, claim/close/transcript)
   points.js           — PRC-style point/warning system with thresholds
@@ -34,9 +36,18 @@ src/
   fun.js              — Fun commands (8ball, coinflip, rps, hack, etc.)
   reactionroles.js    — Reaction role panels with button support
   announce.js         — Announcements, embed builder, rules posting
+dashboard/
+  public/
+    index.html        — Dashboard SPA (login, sidebar nav, all management sections)
 ```
 
-## Features (20 Modules)
+## Web Dashboard
+- **URL**: Port 5000 (visible in Replit webview)
+- **Auth**: Password-based login using `DASHBOARD_KEY` environment variable
+- **Sections**: Overview stats, Shifts (active/history/leaderboard), LOA (approve/deny), Applications (approve/deny), Points, Mod Logs, Tickets, XP Leaderboard
+- **API**: REST endpoints at `/api/*` — stats, shifts, loa, applications, points, modlogs, tickets, levels
+
+## Features (20 Bot Modules + Dashboard)
 1. **Ticket System** — Button panel, modal subject, claim/close/transcript/delete
 2. **Point System** — Add/remove/check/reset points with auto-threshold actions
 3. **Mod Logs** — Auto-logs bans, kicks, role changes, message edits/deletes
@@ -57,10 +68,12 @@ src/
 18. **Announcements** — Channel/DM announcements, interactive embed builder
 19. **Utility** — userinfo, serverinfo, avatar, banner, purge, lock, snipe, ping, etc.
 20. **Fun** — 8ball, coinflip, roll, rps, rate, choose, mock, hack, wanted, ship, fact
+21. **Web Dashboard** — Full management panel for shifts, LOA, applications, points, logs
 
 ## Environment Variables
 - `DISCORD_TOKEN` — Discord bot token
 - `ERLC_SERVER_KEY` — ERLC Private Server API key
+- `DASHBOARD_KEY` — Dashboard login password
 
 ## Key IDs
 - Guild: `1468369989961646296`
@@ -72,3 +85,6 @@ src/
 - sqlite3 — Database
 - luxon — Date/time handling
 - dotenv — Environment variable loading
+- express — Web dashboard server
+- express-session — Dashboard session management
+- cookie-parser — Cookie handling

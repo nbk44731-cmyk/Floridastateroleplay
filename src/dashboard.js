@@ -4,6 +4,7 @@ import { dbGet, dbAll, dbRun } from './database.js';
 import { GUILD_ID } from './config.js';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import crypto from 'crypto';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -13,16 +14,25 @@ let botRef = null;
 export function startDashboard(bot) {
   botRef = bot;
   const app = express();
-  const DASHBOARD_KEY = process.env.DASHBOARD_KEY || 'admin';
+  const DASHBOARD_KEY = process.env.DASHBOARD_KEY;
+
+  if (!DASHBOARD_KEY) {
+    console.error('[Dashboard] DASHBOARD_KEY environment variable is not set. Dashboard disabled.');
+    return;
+  }
 
   app.use(express.json());
   app.use(express.urlencoded({ extended: true }));
 
   app.use(session({
-    secret: DASHBOARD_KEY,
+    secret: crypto.randomBytes(32).toString('hex'),
     resave: false,
     saveUninitialized: false,
-    cookie: { maxAge: 24 * 60 * 60 * 1000 }
+    cookie: {
+      maxAge: 24 * 60 * 60 * 1000,
+      httpOnly: true,
+      sameSite: 'lax'
+    }
   }));
 
   app.use(express.static(path.join(__dirname, '..', 'dashboard', 'public')));
@@ -73,20 +83,20 @@ export function startDashboard(bot) {
         pendingApps: pendingApps?.count || 0
       });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch stats' });
     }
   });
 
   app.get('/api/shifts', async (req, res) => {
     try {
-      const { active, user_id } = req.query;
+      const { filter, user_id } = req.query;
       let sql = "SELECT * FROM shifts";
       const params = [];
       const conditions = [];
 
-      if (active === 'true') {
+      if (filter === 'active') {
         conditions.push("end_time IS NULL");
-      } else if (active === 'false') {
+      } else if (filter === 'history' || filter === 'ended') {
         conditions.push("end_time IS NOT NULL");
       }
 
@@ -104,7 +114,7 @@ export function startDashboard(bot) {
       const shifts = await dbAll(sql, params);
       res.json(shifts);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch shifts' });
     }
   });
 
@@ -119,20 +129,20 @@ export function startDashboard(bot) {
         const weekStart = new Date(now);
         weekStart.setDate(now.getDate() - now.getDay());
         weekStart.setHours(0, 0, 0, 0);
-        sql = "SELECT user_id, SUM(total_seconds) as total FROM shifts WHERE end_time IS NOT NULL AND start_time >= ? GROUP BY user_id ORDER BY total DESC LIMIT 25";
+        sql = "SELECT user_id, SUM(total_seconds) as total_seconds, COUNT(*) as shift_count FROM shifts WHERE end_time IS NOT NULL AND start_time >= ? GROUP BY user_id ORDER BY total_seconds DESC LIMIT 25";
         params.push(weekStart.toISOString());
       } else if (period === 'monthly') {
         const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-        sql = "SELECT user_id, SUM(total_seconds) as total FROM shifts WHERE end_time IS NOT NULL AND start_time >= ? GROUP BY user_id ORDER BY total DESC LIMIT 25";
+        sql = "SELECT user_id, SUM(total_seconds) as total_seconds, COUNT(*) as shift_count FROM shifts WHERE end_time IS NOT NULL AND start_time >= ? GROUP BY user_id ORDER BY total_seconds DESC LIMIT 25";
         params.push(monthStart.toISOString());
       } else {
-        sql = "SELECT user_id, SUM(total_seconds) as total FROM shifts WHERE end_time IS NOT NULL GROUP BY user_id ORDER BY total DESC LIMIT 25";
+        sql = "SELECT user_id, SUM(total_seconds) as total_seconds, COUNT(*) as shift_count FROM shifts WHERE end_time IS NOT NULL GROUP BY user_id ORDER BY total_seconds DESC LIMIT 25";
       }
 
       const rows = await dbAll(sql, params);
       res.json(rows);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch shift leaderboard' });
     }
   });
 
@@ -152,7 +162,7 @@ export function startDashboard(bot) {
       const requests = await dbAll(sql, params);
       res.json(requests);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch LOA requests' });
     }
   });
 
@@ -166,7 +176,7 @@ export function startDashboard(bot) {
       await dbRun("UPDATE loa_requests SET status = 'approved', reviewed_by = 'dashboard' WHERE id = ?", [id]);
       res.json({ success: true });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to approve LOA request' });
     }
   });
 
@@ -178,10 +188,10 @@ export function startDashboard(bot) {
       if (!request) return res.status(404).json({ error: 'LOA request not found' });
       if (request.status !== 'pending') return res.status(400).json({ error: `Already ${request.status}` });
 
-      await dbRun("UPDATE loa_requests SET status = 'denied', reviewed_by = 'dashboard' WHERE id = ?", [id]);
+      await dbRun("UPDATE loa_requests SET status = 'denied', reviewed_by = ? WHERE id = ?", [reason ? `dashboard: ${reason}` : 'dashboard', id]);
       res.json({ success: true });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to deny LOA request' });
     }
   });
 
@@ -200,12 +210,14 @@ export function startDashboard(bot) {
 
       const apps = await dbAll(sql, params);
       const parsed = apps.map(a => {
-        try { a.answers = JSON.parse(a.answers); } catch {}
+        if (typeof a.answers === 'string') {
+          try { a.answers = JSON.parse(a.answers); } catch {}
+        }
         return a;
       });
       res.json(parsed);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch applications' });
     }
   });
 
@@ -219,7 +231,7 @@ export function startDashboard(bot) {
       await dbRun("UPDATE applications SET status = 'approved', reviewed_by = 'dashboard', review_reason = 'Approved via dashboard' WHERE id = ?", [id]);
       res.json({ success: true });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to approve application' });
     }
   });
 
@@ -234,7 +246,7 @@ export function startDashboard(bot) {
       await dbRun("UPDATE applications SET status = 'denied', reviewed_by = 'dashboard', review_reason = ? WHERE id = ?", [reason || 'Denied via dashboard', id]);
       res.json({ success: true });
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to deny application' });
     }
   });
 
@@ -245,7 +257,7 @@ export function startDashboard(bot) {
       );
       res.json(rows);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch points' });
     }
   });
 
@@ -254,7 +266,7 @@ export function startDashboard(bot) {
       const logs = await dbAll("SELECT * FROM modlogs ORDER BY timestamp DESC LIMIT 100");
       res.json(logs);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch mod logs' });
     }
   });
 
@@ -274,7 +286,7 @@ export function startDashboard(bot) {
       const tickets = await dbAll(sql, params);
       res.json(tickets);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch tickets' });
     }
   });
 
@@ -283,11 +295,11 @@ export function startDashboard(bot) {
       const rows = await dbAll("SELECT * FROM levels ORDER BY xp DESC LIMIT 50");
       res.json(rows);
     } catch (err) {
-      res.status(500).json({ error: err.message });
+      res.status(500).json({ error: 'Failed to fetch leaderboard' });
     }
   });
 
-  app.get('*', (req, res) => {
+  app.get('/{*path}', (req, res) => {
     res.sendFile(path.join(__dirname, '..', 'dashboard', 'public', 'index.html'));
   });
 

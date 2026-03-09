@@ -436,7 +436,7 @@ async function loadShifts(filter, btn) {
       return `<tr>
         <td><span class="leaderboard-rank ${rankClass}">${i+1}</span></td>
         <td>${escapeHtml(u.user_id)}</td>
-        <td class="timer">${formatDuration(u.total_time || u.total_duration)}</td>
+        <td class="timer">${formatDuration((u.total_seconds || 0) * 1000)}</td>
         <td>${u.shift_count ?? '—'}</td>
       </tr>`;
     }).join('');
@@ -460,7 +460,7 @@ async function loadShifts(filter, btn) {
       <td>${escapeHtml(s.user_id)}</td>
       <td>${formatDate(s.start_time)}</td>
       <td>${formatDate(s.end_time)}</td>
-      <td class="timer">${formatDuration(s.duration)}</td>
+      <td class="timer">${formatDuration((s.total_seconds || 0) * 1000)}</td>
     </tr>`).join('');
     el.innerHTML = `<table><thead><tr><th>User</th><th>Start</th><th>End</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table>`;
   }
@@ -512,14 +512,21 @@ async function loadApps(status, btn) {
   if (!data || !data.length) { el.innerHTML = '<div class="empty">No applications</div>'; return; }
   const rows = data.map(a => {
     let answers = '';
-    try {
-      const parsed = JSON.parse(a.answers || '[]');
-      if (Array.isArray(parsed) && parsed.length) {
-        answers = '<ul class="answers-list">' + parsed.map(p =>
-          `<li><div class="q">${escapeHtml(p.question || p.q)}</div><div class="a">${escapeHtml(p.answer || p.a)}</div></li>`
-        ).join('') + '</ul>';
-      }
-    } catch(e) { answers = escapeHtml(a.answers || ''); }
+    let parsed = a.answers;
+    if (typeof parsed === 'string') {
+      try { parsed = JSON.parse(parsed); } catch(e) { parsed = null; }
+    }
+    if (Array.isArray(parsed) && parsed.length) {
+      answers = '<ul class="answers-list">' + parsed.map(p =>
+        `<li><div class="q">${escapeHtml(p.question || p.q)}</div><div class="a">${escapeHtml(p.answer || p.a)}</div></li>`
+      ).join('') + '</ul>';
+    } else if (parsed && typeof parsed === 'object') {
+      answers = '<ul class="answers-list">' + Object.entries(parsed).map(([k, v]) =>
+        `<li><div class="q">${escapeHtml(k)}</div><div class="a">${escapeHtml(String(v))}</div></li>`
+      ).join('') + '</ul>';
+    } else {
+      answers = escapeHtml(typeof a.answers === 'string' ? a.answers : '');
+    }
 
     const actions = status === 'pending' ? `
       <button class="btn btn-sm btn-approve" onclick="approveApp(${a.id})">Approve</button>
