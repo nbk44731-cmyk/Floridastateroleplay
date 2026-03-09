@@ -47,7 +47,13 @@ export async function initDatabase() {
         "CREATE TABLE IF NOT EXISTS erlc_watchlist (id INTEGER PRIMARY KEY AUTOINCREMENT, roblox_username TEXT, reason TEXT, added_by TEXT, timestamp TEXT)",
         "CREATE TABLE IF NOT EXISTS erlc_sessions (id INTEGER PRIMARY KEY AUTOINCREMENT, host_id TEXT, start_time TEXT, end_time TEXT, type TEXT, participants TEXT)",
         "CREATE TABLE IF NOT EXISTS starboard_settings (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, channel_id TEXT, emoji TEXT DEFAULT '⭐', threshold INTEGER DEFAULT 3, self_star INTEGER DEFAULT 0, ignore_channels TEXT DEFAULT '[]')",
-        "CREATE TABLE IF NOT EXISTS starboard_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id TEXT, starboard_message_id TEXT, channel_id TEXT, author_id TEXT, star_count INTEGER DEFAULT 0)"
+        "CREATE TABLE IF NOT EXISTS starboard_entries (id INTEGER PRIMARY KEY AUTOINCREMENT, message_id TEXT, starboard_message_id TEXT, channel_id TEXT, author_id TEXT, star_count INTEGER DEFAULT 0)",
+        "CREATE TABLE IF NOT EXISTS giveaways (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, channel_id TEXT, message_id TEXT, prize TEXT, host_id TEXT, winners_count INTEGER, end_time INTEGER, ended INTEGER DEFAULT 0, participants TEXT DEFAULT '[]')",
+        "CREATE TABLE IF NOT EXISTS welcome_settings (id INTEGER PRIMARY KEY AUTOINCREMENT, guild_id TEXT, welcome_channel TEXT, leave_channel TEXT, welcome_msg TEXT, leave_msg TEXT, autorole TEXT, enabled INTEGER DEFAULT 1)",
+        "CREATE TABLE IF NOT EXISTS afk_users (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, reason TEXT, timestamp TEXT)",
+        "CREATE TABLE IF NOT EXISTS reminders (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, channel_id TEXT, reminder TEXT, remind_at TEXT, created_at TEXT)",
+        "CREATE TABLE IF NOT EXISTS shifts (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, guild_id TEXT, start_time TEXT, end_time TEXT, type TEXT, total_seconds INTEGER)",
+        "CREATE TABLE IF NOT EXISTS loa_requests (id INTEGER PRIMARY KEY AUTOINCREMENT, user_id TEXT, reason TEXT, start_date TEXT, end_date TEXT, status TEXT, reviewed_by TEXT, timestamp TEXT)"
     ];
 
     for (const sql of tables) {

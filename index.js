@@ -11,6 +11,18 @@ import { handlePointsCommand } from './src/points.js';
 import { processAutomod, handleAutomodCommand } from './src/automod.js';
 import { handleErlcCommand } from './src/erlc.js';
 import { setupStarboardEvents, handleStarboardCommand } from './src/starboard.js';
+import { handleAfkCommand, handleAfkCheck, handleRemindmeCommand, startReminderInterval } from './src/afk.js';
+import { handleWelcomeCommand, handleLeaveCommand, setupWelcomeEvents } from './src/welcome.js';
+import { initLevelTables, handleXpGain, handleRankCommand, handleLeaderboardCommand, handleSetXpCommand, handleLevelRoleCommand, handleLevelRolesCommand } from './src/levels.js';
+import { handleGiveawayCommand, handleGiveawayButton, setupGiveawayInterval } from './src/giveaways.js';
+import { handlePollCommand, handleQuickPollCommand, handlePollResultsCommand } from './src/polls.js';
+import { handleSuggestCommand, handleApproveCommand, handleDenyCommand, handleSuggestionsCommand, ensureSuggestionsColumns } from './src/suggestions.js';
+import { initApplicationTables, handleAppSetup, handleApply, handleAppReview, handleAppList, handleAppTemplates, handleApplicationButton } from './src/applications.js';
+import { handleShiftCommand } from './src/shifts.js';
+import { setupSnipeListeners, handleUtilityCommand } from './src/utility.js';
+import { handleFunCommand } from './src/fun.js';
+import { handleReactionRoleCommand, handleReactionRoleReactionAdd, handleReactionRoleButtonInteraction } from './src/reactionroles.js';
+import { handleAnnounceCommand, handleAnnounceDMCommand, handleEmbedBuilderCommand, handleEditMsgCommand, handleRulesCommand } from './src/announce.js';
 
 const TOKEN = process.env.DISCORD_TOKEN;
 
@@ -21,10 +33,16 @@ const bot = new Client({
         GatewayIntentBits.MessageContent,
         GatewayIntentBits.GuildMembers,
         GatewayIntentBits.GuildBans,
-        GatewayIntentBits.GuildMessageReactions
+        GatewayIntentBits.GuildMessageReactions,
+        GatewayIntentBits.DirectMessages,
+        GatewayIntentBits.GuildPresences
     ],
     partials: [Partials.Message, Partials.Channel, Partials.Reaction, Partials.User]
 });
+
+const UTILITY_COMMANDS = ['userinfo', 'serverinfo', 'avatar', 'banner', 'roleinfo', 'purge', 'lock', 'unlock', 'slowmode', 'nick', 'snipe', 'editsnipe', 'whois', 'membercount', 'ping', 'uptime', 'say', 'embed'];
+const FUN_COMMANDS = ['8ball', 'coinflip', 'roll', 'rps', 'rate', 'choose', 'reverse', 'mock', 'hack', 'wanted', 'ship', 'fact'];
+const SHIFT_COMMANDS = ['duty', 'clockin', 'offduty', 'clockout', 'shifttime', 'shifttop', 'loa'];
 
 const HELP_CATEGORIES = {
     'General': [
@@ -49,56 +67,128 @@ const HELP_CATEGORIES = {
     ],
     'Auto-Mod': [
         { cmd: '!automod', desc: 'View automod settings' },
-        { cmd: '!automod toggle <feature>', desc: 'Toggle a feature (words/spam/links/caps/mentions)' },
+        { cmd: '!automod toggle <feature>', desc: 'Toggle a feature' },
         { cmd: '!automod words <add|remove|list> [word]', desc: 'Manage word filter' },
         { cmd: '!automod links <whitelist|list> [domain]', desc: 'Manage link filter' },
         { cmd: '!automod spam <count> <seconds>', desc: 'Set spam threshold' },
-        { cmd: '!automod caps <percentage> [minLength]', desc: 'Set caps threshold' },
+        { cmd: '!automod caps <percentage> [minLen]', desc: 'Set caps threshold' },
         { cmd: '!automod mentions <max>', desc: 'Set mention limit' }
     ],
     'ERLC': [
         { cmd: '!erlc server', desc: 'View server info' },
         { cmd: '!erlc players', desc: 'View online players' },
-        { cmd: '!erlc command <:cmd>', desc: 'Execute an ERLC command' },
-        { cmd: '!erlc kick <user> <reason>', desc: 'Kick a player' },
-        { cmd: '!erlc ban <user> <reason>', desc: 'Ban a player' },
-        { cmd: '!erlc message <text>', desc: 'Send server message' },
-        { cmd: '!erlc pm <user> <text>', desc: 'Send private message' },
-        { cmd: '!erlc killlogs', desc: 'View kill logs' },
-        { cmd: '!erlc commandlogs', desc: 'View command logs' },
-        { cmd: '!erlc modcalls', desc: 'View mod calls' },
-        { cmd: '!erlc bans', desc: 'View banned players' }
-    ],
-    'ERLC Auto-Log': [
-        { cmd: '!erlc autolog', desc: 'View auto-log status' },
-        { cmd: '!erlc autolog start', desc: 'Start auto-logging' },
-        { cmd: '!erlc autolog stop', desc: 'Stop auto-logging' },
-        { cmd: '!erlc autolog channel <type> <#ch>', desc: 'Set log channel (kills/commands/modcalls)' },
-        { cmd: '!erlc autolog interval <seconds>', desc: 'Set poll interval' }
-    ],
-    'ERLC Watchlist': [
-        { cmd: '!erlc watch <user> <reason>', desc: 'Add player to watchlist' },
-        { cmd: '!erlc unwatch <user>', desc: 'Remove from watchlist' },
-        { cmd: '!erlc watchlist', desc: 'View watchlist' }
-    ],
-    'ERLC Sessions': [
-        { cmd: '!erlc session start <type>', desc: 'Start an RP session' },
-        { cmd: '!erlc session end', desc: 'End current session' },
-        { cmd: '!erlc session active', desc: 'View active session' },
-        { cmd: '!erlc session history', desc: 'View session history' }
+        { cmd: '!erlc command <:cmd>', desc: 'Execute ERLC command' },
+        { cmd: '!erlc kick/ban <user> <reason>', desc: 'Kick/ban a player' },
+        { cmd: '!erlc message/pm <text>', desc: 'Send message' },
+        { cmd: '!erlc killlogs/commandlogs/modcalls/bans', desc: 'View logs' },
+        { cmd: '!erlc autolog start/stop/channel/interval', desc: 'Auto-logging' },
+        { cmd: '!erlc watch/unwatch/watchlist', desc: 'Watchlist' },
+        { cmd: '!erlc session start/end/active/history', desc: 'Sessions' }
     ],
     'Starboard': [
         { cmd: '!starboard settings', desc: 'View starboard settings' },
-        { cmd: '!starboard channel <#channel>', desc: 'Set starboard channel' },
-        { cmd: '!starboard threshold <number>', desc: 'Set required reactions' },
-        { cmd: '!starboard emoji <emoji>', desc: 'Set starboard emoji' },
-        { cmd: '!starboard selfstar <on|off>', desc: 'Toggle self-starring' },
-        { cmd: '!starboard ignore <#channel>', desc: 'Toggle channel ignore' }
+        { cmd: '!starboard channel/threshold/emoji/selfstar/ignore', desc: 'Configure starboard' }
+    ],
+    'Leveling': [
+        { cmd: '!rank [@user]', desc: 'View rank card with XP & level' },
+        { cmd: '!leaderboard / !lb', desc: 'Top 10 XP leaderboard' },
+        { cmd: '!setxp <@user> <amount>', desc: 'Set user XP (staff)' },
+        { cmd: '!levelrole <level> <@role>', desc: 'Set auto-role for level (staff)' },
+        { cmd: '!levelroles', desc: 'View level role rewards' }
+    ],
+    'AFK & Reminders': [
+        { cmd: '!afk [reason]', desc: 'Set yourself as AFK' },
+        { cmd: '!remindme <time> <message>', desc: 'Set a reminder (e.g. 30m, 2h, 1d)' }
+    ],
+    'Welcome & Leave': [
+        { cmd: '!welcome channel/message/autorole/toggle', desc: 'Configure welcome system (staff)' },
+        { cmd: '!leave channel/message', desc: 'Configure leave messages (staff)' }
+    ],
+    'Giveaways': [
+        { cmd: '!giveaway start <time> <winners> <prize>', desc: 'Start a giveaway (staff)' },
+        { cmd: '!giveaway end [msg_id]', desc: 'End giveaway early (staff)' },
+        { cmd: '!giveaway reroll [msg_id]', desc: 'Reroll winners (staff)' },
+        { cmd: '!giveaway list', desc: 'List active giveaways' }
+    ],
+    'Polls': [
+        { cmd: '!poll <question> | <opt1> | <opt2> ...', desc: 'Create a poll (up to 10 options)' },
+        { cmd: '!quickpoll <question>', desc: 'Quick yes/no poll' },
+        { cmd: '!pollresults <message_id>', desc: 'View poll results' }
+    ],
+    'Suggestions': [
+        { cmd: '!suggest <suggestion>', desc: 'Submit a suggestion' },
+        { cmd: '!approve <id> [reason]', desc: 'Approve suggestion (staff)' },
+        { cmd: '!deny <id> [reason]', desc: 'Deny suggestion (staff)' },
+        { cmd: '!suggestions', desc: 'View your pending suggestions' }
+    ],
+    'Applications': [
+        { cmd: '!appsetup <name> | <q1> | <q2>...', desc: 'Create app template (staff)' },
+        { cmd: '!apply <type>', desc: 'Apply via DM questions' },
+        { cmd: '!appreview <id> approve/deny [reason]', desc: 'Review application (staff)' },
+        { cmd: '!applist [status]', desc: 'List applications (staff)' },
+        { cmd: '!apptemplates', desc: 'View available applications' }
+    ],
+    'Shifts & LOA': [
+        { cmd: '!duty / !clockin', desc: 'Start a shift' },
+        { cmd: '!offduty / !clockout', desc: 'End your shift' },
+        { cmd: '!shifttime [@user]', desc: 'View shift time stats' },
+        { cmd: '!shifttop', desc: 'Shift time leaderboard' },
+        { cmd: '!loa request <start> <end> <reason>', desc: 'Request LOA' },
+        { cmd: '!loa approve/deny <id> [reason]', desc: 'Review LOA (staff)' },
+        { cmd: '!loa list / !loa active', desc: 'View LOAs' }
+    ],
+    'Reaction Roles': [
+        { cmd: '!rr create <title>', desc: 'Create reaction role panel (staff)' },
+        { cmd: '!rr add <msg_id> <emoji> <@role>', desc: 'Add role mapping (staff)' },
+        { cmd: '!rr remove <msg_id> <emoji>', desc: 'Remove mapping (staff)' },
+        { cmd: '!rr list', desc: 'List all panels' }
+    ],
+    'Announcements': [
+        { cmd: '!announce <#ch> <message>', desc: 'Send announcement (staff)' },
+        { cmd: '!announcedm <@role> <message>', desc: 'DM role members (staff)' },
+        { cmd: '!embedbuilder', desc: 'Interactive embed builder (staff)' },
+        { cmd: '!editmsg <ch_id> <msg_id> <text>', desc: 'Edit bot message (staff)' },
+        { cmd: '!rules [#channel]', desc: 'Post rules embed (staff)' }
+    ],
+    'Utility': [
+        { cmd: '!userinfo / !whois [@user]', desc: 'User information' },
+        { cmd: '!serverinfo', desc: 'Server information' },
+        { cmd: '!avatar / !banner [@user]', desc: 'Show avatar or banner' },
+        { cmd: '!roleinfo <@role>', desc: 'Role information' },
+        { cmd: '!purge <1-100>', desc: 'Bulk delete messages (staff)' },
+        { cmd: '!lock / !unlock [#channel]', desc: 'Lock/unlock channel (staff)' },
+        { cmd: '!slowmode <seconds>', desc: 'Set slowmode (staff)' },
+        { cmd: '!nick <@user> <name>', desc: 'Change nickname (staff)' },
+        { cmd: '!snipe / !editsnipe', desc: 'Show deleted/edited message' },
+        { cmd: '!membercount', desc: 'Member count breakdown' },
+        { cmd: '!ping / !uptime', desc: 'Bot latency & uptime' },
+        { cmd: '!say / !embed', desc: 'Send message/embed (staff)' }
+    ],
+    'Fun': [
+        { cmd: '!8ball <question>', desc: 'Magic 8-ball' },
+        { cmd: '!coinflip / !roll [sides]', desc: 'Flip coin or roll dice' },
+        { cmd: '!rps <choice>', desc: 'Rock paper scissors' },
+        { cmd: '!rate / !choose / !ship', desc: 'Rate, choose, or ship' },
+        { cmd: '!reverse / !mock <text>', desc: 'Text transformations' },
+        { cmd: '!hack / !wanted <@user>', desc: 'Fun user commands' },
+        { cmd: '!fact', desc: 'Random fun fact' }
     ]
 };
 
 bot.on('messageCreate', async (message) => {
     if (message.author.bot) return;
+
+    try {
+        await handleAfkCheck(message);
+    } catch (e) {
+        console.error('AFK check error:', e);
+    }
+
+    try {
+        await handleXpGain(message);
+    } catch (e) {
+        console.error('XP gain error:', e);
+    }
 
     let acted = false;
     try {
@@ -121,23 +211,19 @@ bot.on('messageCreate', async (message) => {
                 inline: false
             }));
 
-            const mid = Math.ceil(fields.length / 2);
-            await message.reply({
-                embeds: [
-                    {
-                        color: 0x5555FF,
-                        title: '📖 Bot Commands (1/2)',
-                        fields: fields.slice(0, mid),
-                        footer: { text: 'Page 1 of 2' }
-                    },
-                    {
-                        color: 0x5555FF,
-                        title: '📖 Bot Commands (2/2)',
-                        fields: fields.slice(mid),
-                        footer: { text: 'Page 2 of 2' }
-                    }
-                ]
-            });
+            const pageSize = Math.ceil(fields.length / 3);
+            const embeds = [];
+            for (let i = 0; i < 3; i++) {
+                const pageFields = fields.slice(i * pageSize, (i + 1) * pageSize);
+                if (pageFields.length === 0) break;
+                embeds.push({
+                    color: 0x5555FF,
+                    title: `📖 Bot Commands (${i + 1}/${Math.min(3, Math.ceil(fields.length / pageSize))})`,
+                    fields: pageFields,
+                    footer: { text: `Page ${i + 1} | Florida State Roleplay` }
+                });
+            }
+            await message.reply({ embeds });
         }
 
         else if (command === 'ticket' || command === 'ticketpanel') await handleTicketPanelCommand(message, args, bot);
@@ -149,6 +235,37 @@ bot.on('messageCreate', async (message) => {
         else if (command === 'automod') await handleAutomodCommand(message, args);
         else if (command === 'erlc') await handleErlcCommand(message, args, bot);
         else if (command === 'starboard') await handleStarboardCommand(message, args);
+        else if (command === 'afk') await handleAfkCommand(message, args);
+        else if (command === 'remindme' || command === 'remind') await handleRemindmeCommand(message, args);
+        else if (command === 'welcome') await handleWelcomeCommand(message, args);
+        else if (command === 'leave') await handleLeaveCommand(message, args);
+        else if (command === 'rank') await handleRankCommand(message, args);
+        else if (command === 'leaderboard' || command === 'lb') await handleLeaderboardCommand(message);
+        else if (command === 'setxp') await handleSetXpCommand(message, args);
+        else if (command === 'levelrole') await handleLevelRoleCommand(message, args);
+        else if (command === 'levelroles') await handleLevelRolesCommand(message);
+        else if (command === 'giveaway' || command === 'gw') await handleGiveawayCommand(message, args, bot);
+        else if (command === 'poll') await handlePollCommand(message, args);
+        else if (command === 'quickpoll') await handleQuickPollCommand(message, args);
+        else if (command === 'pollresults') await handlePollResultsCommand(message, args);
+        else if (command === 'suggest') await handleSuggestCommand(message, args);
+        else if (command === 'approve') await handleApproveCommand(message, args);
+        else if (command === 'deny') await handleDenyCommand(message, args);
+        else if (command === 'suggestions') await handleSuggestionsCommand(message, args);
+        else if (command === 'appsetup') await handleAppSetup(message, args);
+        else if (command === 'apply') await handleApply(message, args);
+        else if (command === 'appreview') await handleAppReview(message, args);
+        else if (command === 'applist') await handleAppList(message, args);
+        else if (command === 'apptemplates') await handleAppTemplates(message);
+        else if (command === 'rr') await handleReactionRoleCommand(message, args, bot);
+        else if (command === 'announce') await handleAnnounceCommand(message, args);
+        else if (command === 'announcedm') await handleAnnounceDMCommand(message, args);
+        else if (command === 'embedbuilder') await handleEmbedBuilderCommand(message);
+        else if (command === 'editmsg') await handleEditMsgCommand(message, args);
+        else if (command === 'rules') await handleRulesCommand(message, args);
+        else if (SHIFT_COMMANDS.includes(command)) await handleShiftCommand(message, command, args, bot);
+        else if (UTILITY_COMMANDS.includes(command)) await handleUtilityCommand(command, message, args, bot);
+        else if (FUN_COMMANDS.includes(command)) await handleFunCommand(message, command, args);
         else if (command === 'setlogchannel') {
             if (!message.member.roles.cache.has(ROLES.STAFF)) {
                 return message.reply('Only staff can set the log channel.');
@@ -166,14 +283,27 @@ bot.on('messageCreate', async (message) => {
 
 bot.on('interactionCreate', async (interaction) => {
     if (interaction.isButton()) {
-        if (interaction.customId.startsWith('ticket_')) {
-            try {
+        try {
+            if (interaction.customId.startsWith('ticket_')) {
                 await handleTicketButtonInteraction(interaction, bot);
-            } catch (e) {
-                console.error('Button error:', e);
-                if (!interaction.replied && !interaction.deferred) {
-                    interaction.reply({ content: 'An error occurred.', ephemeral: true }).catch(() => {});
-                }
+                return;
+            }
+            if (interaction.customId.startsWith('giveaway_')) {
+                await handleGiveawayButton(interaction, bot);
+                return;
+            }
+            if (interaction.customId.startsWith('app_')) {
+                await handleApplicationButton(interaction);
+                return;
+            }
+            if (interaction.customId.startsWith('rr_')) {
+                await handleReactionRoleButtonInteraction(interaction);
+                return;
+            }
+        } catch (e) {
+            console.error('Button error:', e);
+            if (!interaction.replied && !interaction.deferred) {
+                interaction.reply({ content: 'An error occurred.', ephemeral: true }).catch(() => {});
             }
         }
         return;
@@ -195,15 +325,21 @@ bot.on('interactionCreate', async (interaction) => {
 
     if (!interaction.isChatInputCommand()) return;
 
+    const makeCollection = () => {
+        const map = new Map();
+        map.first = () => map.values().next().value || null;
+        return map;
+    };
     const fakeMessage = {
         author: interaction.user,
         member: interaction.member,
         guild: interaction.guild,
         channel: interaction.channel,
+        client: bot,
         mentions: {
-            users: new Map(),
-            channels: new Map(),
-            roles: new Map()
+            users: makeCollection(),
+            channels: makeCollection(),
+            roles: makeCollection()
         },
         reply: async (content) => {
             try {
@@ -215,6 +351,7 @@ bot.on('interactionCreate', async (interaction) => {
                 console.error('Slash reply error:', e.message);
             }
         },
+        delete: async () => {},
         content: ''
     };
 
@@ -228,13 +365,14 @@ bot.on('interactionCreate', async (interaction) => {
                 value: cmds.map(c => `\`${c.cmd}\` — ${c.desc}`).join('\n'),
                 inline: false
             }));
-            const mid = Math.ceil(fields.length / 2);
-            return interaction.reply({
-                embeds: [
-                    { color: 0x5555FF, title: '📖 Bot Commands (1/2)', fields: fields.slice(0, mid), footer: { text: 'Page 1 of 2' } },
-                    { color: 0x5555FF, title: '📖 Bot Commands (2/2)', fields: fields.slice(mid), footer: { text: 'Page 2 of 2' } }
-                ]
-            });
+            const pageSize = Math.ceil(fields.length / 3);
+            const embeds = [];
+            for (let i = 0; i < 3; i++) {
+                const pageFields = fields.slice(i * pageSize, (i + 1) * pageSize);
+                if (pageFields.length === 0) break;
+                embeds.push({ color: 0x5555FF, title: `📖 Bot Commands (${i + 1}/${Math.min(3, Math.ceil(fields.length / pageSize))})`, fields: pageFields, footer: { text: `Page ${i + 1}` } });
+            }
+            return interaction.reply({ embeds });
         }
 
         if (cmd === 'ticket') {
@@ -280,6 +418,34 @@ bot.on('interactionCreate', async (interaction) => {
             args = action ? action.split(' ') : [];
             await handleStarboardCommand(fakeMessage, args);
         }
+        else if (cmd === 'rank') {
+            const user = interaction.options.getUser('user');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                args = [`<@${user.id}>`];
+            }
+            await handleRankCommand(fakeMessage, args);
+        }
+        else if (cmd === 'leaderboard') await handleLeaderboardCommand(fakeMessage);
+        else if (cmd === 'giveaway') {
+            const action = interaction.options.getString('action');
+            const extra = interaction.options.getString('args');
+            args = [action];
+            if (extra) args.push(...extra.split(' '));
+            await handleGiveawayCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'suggest') {
+            const text = interaction.options.getString('text');
+            args = text ? text.split(' ') : [];
+            await handleSuggestCommand(fakeMessage, args);
+        }
+        else if (cmd === 'apply') {
+            const type = interaction.options.getString('type');
+            args = type ? type.split(' ') : [];
+            await handleApply(fakeMessage, args);
+        }
+        else if (cmd === 'duty') await handleShiftCommand(fakeMessage, 'duty', [], bot);
+        else if (cmd === 'offduty') await handleShiftCommand(fakeMessage, 'offduty', [], bot);
         else if (cmd === 'setlogchannel') {
             const channel = interaction.options.getChannel('channel');
             if (!interaction.member.roles.cache.has(ROLES.STAFF)) {
@@ -295,17 +461,34 @@ bot.on('interactionCreate', async (interaction) => {
     }
 });
 
+bot.on('messageReactionAdd', async (reaction, user) => {
+    try {
+        await handleReactionRoleReactionAdd(reaction, user, bot);
+    } catch (e) {
+        console.error('Reaction role error:', e);
+    }
+});
+
 setupModLogEvents(bot);
 setupStarboardEvents(bot);
+setupWelcomeEvents(bot);
+setupSnipeListeners(bot);
 
 bot.once('ready', async () => {
     console.log(`Logged in as ${bot.user.tag}`);
     await initDatabase();
+    await initLevelTables();
+    await initApplicationTables();
+    await ensureSuggestionsColumns();
     console.log('Database initialized');
+
+    startReminderInterval(bot);
+    setupGiveawayInterval(bot);
+    console.log('Background intervals started');
 
     const slashCommands = [
         { name: 'help', description: 'Show all available commands' },
-        { name: 'ticket', description: 'Open a support ticket', options: [{ name: 'subject', description: 'Ticket subject', type: 3, required: false }] },
+        { name: 'ticket', description: 'Create a ticket panel', options: [{ name: 'subject', description: 'Panel title', type: 3, required: false }] },
         { name: 'claim', description: 'Claim an open ticket' },
         { name: 'close', description: 'Close the current ticket' },
         { name: 'points', description: 'Manage user points', options: [
@@ -315,13 +498,23 @@ bot.once('ready', async () => {
             { name: 'reason', description: 'Reason', type: 3, required: false }
         ]},
         { name: 'modlogs', description: 'View mod logs for a user', options: [{ name: 'user', description: 'Target user', type: 6, required: true }] },
-        { name: 'automod', description: 'Manage auto-moderation settings', options: [{ name: 'action', description: 'Subcommand (toggle, words, links, spam, caps, mentions)', type: 3, required: false }] },
+        { name: 'automod', description: 'Manage auto-moderation', options: [{ name: 'action', description: 'Subcommand', type: 3, required: false }] },
         { name: 'erlc', description: 'ERLC server commands', options: [
-            { name: 'action', description: 'Subcommand (server, players, command, kick, ban, etc)', type: 3, required: true },
+            { name: 'action', description: 'Subcommand', type: 3, required: true },
             { name: 'args', description: 'Additional arguments', type: 3, required: false }
         ]},
-        { name: 'starboard', description: 'Manage starboard settings', options: [{ name: 'action', description: 'Subcommand (settings, channel, threshold, emoji, selfstar, ignore)', type: 3, required: false }] },
-        { name: 'setlogchannel', description: 'Set the mod log channel', options: [{ name: 'channel', description: 'Channel for mod logs', type: 7, required: true }] }
+        { name: 'starboard', description: 'Manage starboard', options: [{ name: 'action', description: 'Subcommand', type: 3, required: false }] },
+        { name: 'rank', description: 'View your rank card', options: [{ name: 'user', description: 'User to check', type: 6, required: false }] },
+        { name: 'leaderboard', description: 'View XP leaderboard' },
+        { name: 'giveaway', description: 'Manage giveaways', options: [
+            { name: 'action', description: 'start, end, reroll, or list', type: 3, required: true },
+            { name: 'args', description: 'Additional arguments', type: 3, required: false }
+        ]},
+        { name: 'suggest', description: 'Submit a suggestion', options: [{ name: 'text', description: 'Your suggestion', type: 3, required: true }] },
+        { name: 'apply', description: 'Apply for a position', options: [{ name: 'type', description: 'Application type', type: 3, required: true }] },
+        { name: 'duty', description: 'Clock in for a shift' },
+        { name: 'offduty', description: 'Clock out from your shift' },
+        { name: 'setlogchannel', description: 'Set the mod log channel', options: [{ name: 'channel', description: 'Channel', type: 7, required: true }] }
     ];
 
     try {
@@ -331,7 +524,7 @@ bot.once('ready', async () => {
         console.error('Failed to register slash commands:', e.message);
     }
 
-    console.log('All modules loaded: Tickets, Points, ModLogs, AutoMod, ERLC, Starboard');
+    console.log('All modules loaded: Tickets, Points, ModLogs, AutoMod, ERLC, Starboard, AFK, Reminders, Welcome, Levels, Giveaways, Polls, Suggestions, Applications, Shifts, LOA, Utility, Fun, Reaction Roles, Announcements');
     console.log('Bot is ready!');
 });
 
