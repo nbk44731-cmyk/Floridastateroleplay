@@ -9,7 +9,7 @@ A comprehensive Discord bot built with discord.js v14 for managing a Florida Sta
 - **Bot Framework**: discord.js v14
 - **Dashboard**: Express.js on port 5000 (runs alongside bot in same process)
 - **Prefix**: `!`
-- **Slash Commands**: 40 registered (under 100 limit)
+- **Slash Commands**: 44 registered (under 100 limit)
 - **Workflow**: `node index.js` with webview output on port 5000
 
 ## File Structure
@@ -49,8 +49,10 @@ dashboard/
 ## Web Dashboard
 - **URL**: Port 5000 (visible in Replit webview)
 - **Auth**: Password-based login using `DASHBOARD_KEY` environment variable
-- **Sections**: Overview, Shifts, LOA, Applications, Points, Cases (with type filters), Mod Logs, Tickets, XP Leaderboard, Logging Config, Anti-Raid
+- **Sections**: Overview, Shifts, LOA, Applications, Points, Cases (with type filters + search), Mod Logs (with search), Tickets (with search), XP Leaderboard, Logging Config, Anti-Raid
+- **Design**: Premium glassmorphism dark theme with gradient accents (#6366f1/#8b5cf6), animated stat counters, toast notifications, skeleton loading, staggered animations
 - **API**: REST endpoints at `/api/*` — stats, shifts, loa, applications, points, cases, modlogs, tickets, levels, logging, antiraid
+- **Commands**: `!dashboard` / `/dashboard` (staff only) — sends dashboard URL in embed
 
 ## Features (25+ Modules)
 ### Moderation & Cases (Melonly-style)

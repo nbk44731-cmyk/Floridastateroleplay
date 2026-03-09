@@ -4,134 +4,293 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Florida State Roleplay — Dashboard</title>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
-:root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--highlight:#e94560;--text:#e0e0e0;--text-muted:#8892b0;--success:#00c853;--warning:#ffab00;--danger:#ff1744;--border:rgba(255,255,255,.06)}
+:root{
+  --bg:#0f0f1a;
+  --bg-secondary:#13132a;
+  --card:#1a1b2e;
+  --card-hover:#1f2040;
+  --accent:#6366f1;
+  --accent2:#8b5cf6;
+  --cyan:#22d3ee;
+  --text:#e2e8f0;
+  --text-muted:#64748b;
+  --text-bright:#f8fafc;
+  --success:#10b981;
+  --warning:#f59e0b;
+  --danger:#ef4444;
+  --border:rgba(99,102,241,.12);
+  --border-subtle:rgba(255,255,255,.06);
+  --glow:rgba(99,102,241,.15);
+  --glow-cyan:rgba(34,211,238,.1);
+  --gradient:linear-gradient(135deg,#6366f1,#8b5cf6);
+  --gradient-cyan:linear-gradient(135deg,#6366f1,#22d3ee);
+}
 body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
-a{color:var(--highlight);text-decoration:none}
+a{color:var(--cyan);text-decoration:none}
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:var(--bg)}
+::-webkit-scrollbar-thumb{background:var(--accent);border-radius:3px}
 
-.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
-.login-box{background:var(--card);border-radius:16px;padding:48px 40px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.login-box h1{font-size:1.5rem;margin-bottom:8px;color:#fff}
-.login-box p{color:var(--text-muted);margin-bottom:28px;font-size:.9rem}
-.login-box input{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:.95rem;outline:none;transition:border .2s}
-.login-box input:focus{border-color:var(--highlight)}
-.login-box button{width:100%;padding:12px;margin-top:16px;border:none;border-radius:8px;background:var(--highlight);color:#fff;font-size:1rem;font-weight:600;cursor:pointer;transition:opacity .2s}
-.login-box button:hover{opacity:.85}
-.login-error{color:var(--danger);font-size:.85rem;margin-top:10px;display:none}
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px;position:relative;overflow:hidden}
+.login-bg{position:fixed;inset:0;z-index:0}
+.login-bg .orb{position:absolute;border-radius:50%;filter:blur(80px);opacity:.3;animation:orbFloat 8s ease-in-out infinite}
+.login-bg .orb-1{width:400px;height:400px;background:#6366f1;top:-100px;left:-100px;animation-delay:0s}
+.login-bg .orb-2{width:350px;height:350px;background:#8b5cf6;bottom:-80px;right:-80px;animation-delay:2s}
+.login-bg .orb-3{width:250px;height:250px;background:#22d3ee;top:50%;left:60%;animation-delay:4s}
+@keyframes orbFloat{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(30px,-20px) scale(1.1)}}
+
+.login-box{
+  position:relative;z-index:1;
+  background:rgba(26,27,46,.8);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-radius:20px;padding:48px 40px;width:100%;max-width:420px;
+  border:1px solid rgba(99,102,241,.2);
+  box-shadow:0 25px 60px rgba(0,0,0,.5),0 0 40px rgba(99,102,241,.08);
+}
+.login-logo{display:flex;align-items:center;gap:12px;margin-bottom:8px}
+.login-logo .shield{width:42px;height:42px;background:var(--gradient);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem;box-shadow:0 4px 15px rgba(99,102,241,.3)}
+.login-box h1{font-size:1.4rem;color:var(--text-bright);font-weight:700}
+.login-box .subtitle{color:var(--text-muted);margin-bottom:32px;font-size:.88rem;margin-top:6px}
+.login-box input{width:100%;padding:14px 18px;border:1px solid var(--border);border-radius:12px;background:rgba(15,15,26,.6);color:var(--text);font-size:.95rem;outline:none;transition:all .3s;font-family:'Inter',sans-serif}
+.login-box input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.15)}
+.login-box input::placeholder{color:var(--text-muted)}
+.login-box button{width:100%;padding:14px;margin-top:18px;border:none;border-radius:12px;background:var(--gradient);color:#fff;font-size:1rem;font-weight:600;cursor:pointer;transition:all .3s;font-family:'Inter',sans-serif;box-shadow:0 4px 15px rgba(99,102,241,.3)}
+.login-box button:hover{transform:translateY(-1px);box-shadow:0 8px 25px rgba(99,102,241,.4)}
+.login-box button:active{transform:translateY(0)}
+.login-error{color:var(--danger);font-size:.85rem;margin-top:12px;display:none;text-align:center}
 
 .app{display:none;min-height:100vh}
-.sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform .3s}
-.sidebar-header{padding:24px 20px;border-bottom:1px solid var(--border)}
-.sidebar-header h2{font-size:1rem;color:#fff;font-weight:700}
-.sidebar-header .status{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;color:var(--success);margin-top:6px}
-.sidebar-header .status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.nav{flex:1;padding:12px 10px;overflow-y:auto}
-.nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;color:var(--text-muted);cursor:pointer;transition:all .15s;font-size:.9rem;font-weight:500;margin-bottom:2px}
-.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
-.nav-item.active{background:var(--accent);color:#fff}
-.nav-item svg{width:18px;height:18px;flex-shrink:0}
-.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
-.sidebar-footer button{width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-muted);cursor:pointer;font-size:.85rem;transition:all .15s}
-.sidebar-footer button:hover{border-color:var(--danger);color:var(--danger)}
 
-.main{margin-left:240px;padding:28px 32px;min-height:100vh}
-.page-title{font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:24px}
+.sidebar{
+  position:fixed;left:0;top:0;bottom:0;width:260px;
+  background:rgba(26,27,46,.85);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;z-index:100;
+  transition:transform .35s cubic-bezier(.4,0,.2,1);
+}
+.sidebar-header{padding:24px 22px;border-bottom:1px solid var(--border)}
+.sidebar-brand{display:flex;align-items:center;gap:12px}
+.sidebar-brand .shield{width:38px;height:38px;background:var(--gradient);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.1rem;box-shadow:0 4px 12px rgba(99,102,241,.25);flex-shrink:0}
+.sidebar-brand-text h2{font-size:.92rem;color:var(--text-bright);font-weight:700;line-height:1.2}
+.sidebar-brand-text .abbr{font-size:.7rem;color:var(--accent);font-weight:600;letter-spacing:2px;text-transform:uppercase}
+.sidebar-header .status{display:inline-flex;align-items:center;gap:6px;font-size:.72rem;color:var(--success);margin-top:10px}
+.sidebar-header .status-dot{width:7px;height:7px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+
+.nav{flex:1;padding:14px 12px;overflow-y:auto}
+.nav-label{font-size:.65rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--text-muted);padding:12px 14px 6px;font-weight:600}
+.nav-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;border-radius:10px;
+  color:var(--text-muted);cursor:pointer;
+  transition:all .2s ease;font-size:.88rem;
+  font-weight:500;margin-bottom:2px;
+  position:relative;
+}
+.nav-item:hover{background:rgba(99,102,241,.08);color:var(--text)}
+.nav-item.active{background:var(--gradient);color:#fff;box-shadow:0 4px 15px rgba(99,102,241,.25)}
+.nav-item svg{width:18px;height:18px;flex-shrink:0;opacity:.7}
+.nav-item.active svg{opacity:1}
+
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+.sidebar-footer button{
+  width:100%;padding:9px;border:1px solid var(--border);border-radius:10px;
+  background:transparent;color:var(--text-muted);cursor:pointer;
+  font-size:.84rem;transition:all .2s;font-family:'Inter',sans-serif;
+}
+.sidebar-footer button:hover{border-color:var(--danger);color:var(--danger);background:rgba(239,68,68,.05)}
+
+.main{margin-left:260px;padding:28px 36px;min-height:100vh}
+.page-title{font-size:1.6rem;font-weight:700;color:var(--text-bright);margin-bottom:24px;letter-spacing:-.02em}
 
 .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px}
-.stat-card{background:var(--card);border-radius:12px;padding:20px 24px;border:1px solid var(--border);transition:transform .15s}
-.stat-card:hover{transform:translateY(-2px)}
-.stat-card .label{font-size:.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
-.stat-card .value{font-size:1.8rem;font-weight:700;color:#fff}
-.stat-card .icon{float:right;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
-.stat-card .icon.blue{background:rgba(15,52,96,.5)}
-.stat-card .icon.red{background:rgba(233,69,96,.15)}
-.stat-card .icon.green{background:rgba(0,200,83,.15)}
-.stat-card .icon.yellow{background:rgba(255,171,0,.15)}
-.stat-card .icon.purple{background:rgba(156,39,176,.15)}
+.stat-card{
+  background:var(--card);border-radius:14px;padding:22px 24px;
+  border:1px solid var(--border);
+  transition:all .25s ease;position:relative;overflow:hidden;
+}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--gradient);opacity:0;transition:opacity .25s}
+.stat-card:hover{transform:translateY(-3px);box-shadow:0 8px 30px rgba(0,0,0,.3),0 0 20px var(--glow);border-color:rgba(99,102,241,.2)}
+.stat-card:hover::before{opacity:1}
+.stat-card .label{font-size:.75rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:10px;font-weight:600}
+.stat-card .value{font-size:2rem;font-weight:800;color:var(--text-bright);letter-spacing:-.02em}
+.stat-card .icon{float:right;width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.3rem}
+.stat-card .icon.blue{background:linear-gradient(135deg,rgba(99,102,241,.2),rgba(139,92,246,.2))}
+.stat-card .icon.red{background:linear-gradient(135deg,rgba(239,68,68,.15),rgba(244,114,182,.15))}
+.stat-card .icon.green{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(34,211,238,.15))}
+.stat-card .icon.yellow{background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(251,191,36,.15))}
+.stat-card .icon.purple{background:linear-gradient(135deg,rgba(139,92,246,.2),rgba(168,85,247,.2))}
 
-.card{background:var(--card);border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:20px}
-.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
-.card-header h3{font-size:1rem;font-weight:600;color:#fff}
-.card-body{padding:20px}
+.card{
+  background:var(--card);border-radius:14px;
+  border:1px solid var(--border);overflow:hidden;
+  margin-bottom:20px;
+  box-shadow:0 4px 20px rgba(0,0,0,.15);
+}
+.card-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:1rem;font-weight:600;color:var(--text-bright)}
+.card-body{padding:22px}
+
+.search-bar{
+  display:flex;gap:10px;margin-bottom:18px;
+}
+.search-input{
+  flex:1;padding:10px 16px;
+  border:1px solid var(--border);border-radius:10px;
+  background:rgba(15,15,26,.5);color:var(--text);
+  font-size:.88rem;outline:none;transition:all .25s;
+  font-family:'Inter',sans-serif;
+}
+.search-input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.search-input::placeholder{color:var(--text-muted)}
 
 table{width:100%;border-collapse:collapse}
-th{text-align:left;padding:10px 14px;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600}
-td{padding:10px 14px;font-size:.875rem;border-bottom:1px solid var(--border);color:var(--text)}
+th{text-align:left;padding:12px 16px;font-size:.72rem;text-transform:uppercase;letter-spacing:.8px;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600}
+td{padding:12px 16px;font-size:.875rem;border-bottom:1px solid var(--border-subtle);color:var(--text)}
+tr:nth-child(even) td{background:rgba(99,102,241,.02)}
 tr:last-child td{border-bottom:none}
-tr:hover td{background:rgba(255,255,255,.02)}
+tr:hover td{background:rgba(99,102,241,.05)}
 
-.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
-.badge-success{background:rgba(0,200,83,.15);color:var(--success)}
-.badge-warning{background:rgba(255,171,0,.15);color:var(--warning)}
-.badge-danger{background:rgba(255,23,68,.15);color:var(--danger)}
-.badge-info{background:rgba(15,52,96,.4);color:#64b5f6}
-.badge-neutral{background:rgba(255,255,255,.08);color:var(--text-muted)}
+.badge{display:inline-block;padding:4px 12px;border-radius:20px;font-size:.73rem;font-weight:600;transition:all .2s}
+.badge-success{background:linear-gradient(135deg,rgba(16,185,129,.15),rgba(16,185,129,.08));color:var(--success);border:1px solid rgba(16,185,129,.15)}
+.badge-warning{background:linear-gradient(135deg,rgba(245,158,11,.15),rgba(245,158,11,.08));color:var(--warning);border:1px solid rgba(245,158,11,.15)}
+.badge-danger{background:linear-gradient(135deg,rgba(239,68,68,.15),rgba(239,68,68,.08));color:var(--danger);border:1px solid rgba(239,68,68,.15)}
+.badge-info{background:linear-gradient(135deg,rgba(99,102,241,.15),rgba(99,102,241,.08));color:#818cf8;border:1px solid rgba(99,102,241,.15)}
+.badge-neutral{background:rgba(255,255,255,.06);color:var(--text-muted);border:1px solid rgba(255,255,255,.06)}
+.badge:hover{box-shadow:0 0 12px rgba(99,102,241,.15);transform:translateY(-1px)}
 
-.btn{padding:6px 14px;border:none;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;transition:opacity .15s}
-.btn:hover{opacity:.8}
-.btn-approve{background:var(--success);color:#fff}
-.btn-deny{background:var(--danger);color:#fff}
-.btn-sm{padding:4px 10px;font-size:.75rem}
+.btn{padding:7px 16px;border:none;border-radius:8px;font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;font-family:'Inter',sans-serif}
+.btn:hover{opacity:.85;transform:translateY(-1px)}
+.btn-approve{background:linear-gradient(135deg,#10b981,#059669);color:#fff;box-shadow:0 2px 8px rgba(16,185,129,.25)}
+.btn-deny{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.25)}
+.btn-sm{padding:5px 12px;font-size:.75rem}
 
-.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--bg);border-radius:8px;padding:4px;width:fit-content}
-.tab{padding:8px 18px;border-radius:6px;font-size:.85rem;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all .15s;border:none;background:none}
-.tab.active{background:var(--accent);color:#fff}
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--bg-secondary);border-radius:12px;padding:4px;width:fit-content;border:1px solid var(--border)}
+.tab{
+  padding:9px 20px;border-radius:10px;font-size:.84rem;font-weight:500;
+  color:var(--text-muted);cursor:pointer;transition:all .25s;
+  border:none;background:none;font-family:'Inter',sans-serif;
+  position:relative;
+}
+.tab:hover{color:var(--text)}
+.tab.active{background:var(--gradient);color:#fff;box-shadow:0 2px 10px rgba(99,102,241,.25)}
 
 .section{display:none}
 .section.active{display:block}
 
-.empty{text-align:center;padding:40px;color:var(--text-muted);font-size:.9rem}
+.empty{text-align:center;padding:50px 20px;color:var(--text-muted)}
+.empty-icon{font-size:2.5rem;margin-bottom:12px;opacity:.5}
+.empty-text{font-size:.92rem;margin-bottom:4px}
+.empty-hint{font-size:.8rem;color:var(--text-muted);opacity:.7}
 
-.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);backdrop-filter:blur(4px);display:none;align-items:center;justify-content:center;z-index:1000}
 .modal-overlay.show{display:flex}
-.modal{background:var(--card);border-radius:12px;padding:28px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
-.modal h3{margin-bottom:16px;color:#fff}
-.modal textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:.9rem;resize:vertical;min-height:80px;outline:none;font-family:inherit}
-.modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+.modal{
+  background:var(--card);border-radius:16px;padding:32px;
+  width:100%;max-width:460px;
+  border:1px solid var(--border);
+  box-shadow:0 25px 60px rgba(0,0,0,.5),0 0 30px var(--glow);
+}
+.modal h3{margin-bottom:18px;color:var(--text-bright);font-size:1.1rem}
+.modal textarea{
+  width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:10px;
+  background:rgba(15,15,26,.6);color:var(--text);font-size:.9rem;
+  resize:vertical;min-height:90px;outline:none;font-family:'Inter',sans-serif;
+  transition:all .25s;
+}
+.modal textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(99,102,241,.1)}
+.modal-actions{display:flex;gap:10px;margin-top:18px;justify-content:flex-end}
 
-.leaderboard-rank{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:.8rem;font-weight:700}
-.rank-1{background:linear-gradient(135deg,#ffd700,#ffaa00);color:#000}
-.rank-2{background:linear-gradient(135deg,#c0c0c0,#a0a0a0);color:#000}
-.rank-3{background:linear-gradient(135deg,#cd7f32,#a0522d);color:#fff}
-.rank-default{background:var(--accent);color:var(--text)}
+.leaderboard-rank{display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;border-radius:50%;font-size:.8rem;font-weight:700}
+.rank-1{background:linear-gradient(135deg,#fbbf24,#f59e0b);color:#000;box-shadow:0 2px 10px rgba(245,158,11,.3)}
+.rank-2{background:linear-gradient(135deg,#d1d5db,#9ca3af);color:#000;box-shadow:0 2px 10px rgba(156,163,175,.3)}
+.rank-3{background:linear-gradient(135deg,#d97706,#92400e);color:#fff;box-shadow:0 2px 10px rgba(217,119,6,.3)}
+.rank-default{background:rgba(99,102,241,.15);color:var(--accent)}
 
 .answers-list{list-style:none;padding:0}
-.answers-list li{padding:8px 0;border-bottom:1px solid var(--border)}
+.answers-list li{padding:10px 0;border-bottom:1px solid var(--border-subtle)}
 .answers-list li:last-child{border-bottom:none}
-.answers-list .q{font-size:.8rem;color:var(--text-muted);margin-bottom:2px}
-.answers-list .a{font-size:.9rem}
+.answers-list .q{font-size:.78rem;color:var(--text-muted);margin-bottom:3px;font-weight:500}
+.answers-list .a{font-size:.88rem}
 
-.hamburger{display:none;position:fixed;top:16px;left:16px;z-index:200;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;color:var(--text)}
+.hamburger{display:none;position:fixed;top:16px;left:16px;z-index:200;background:var(--card);border:1px solid var(--border);border-radius:10px;padding:10px 12px;cursor:pointer;color:var(--text);font-size:1.1rem;backdrop-filter:blur(10px)}
 
-.timer{font-family:'Inter',monospace;color:var(--success);font-weight:600}
+.timer{font-family:'Inter',monospace;color:var(--cyan);font-weight:600}
+
+.toast-container{position:fixed;top:24px;right:24px;z-index:2000;display:flex;flex-direction:column;gap:10px;pointer-events:none}
+.toast{
+  padding:14px 20px;border-radius:12px;
+  font-size:.88rem;font-weight:500;
+  color:#fff;pointer-events:auto;
+  backdrop-filter:blur(10px);
+  box-shadow:0 8px 30px rgba(0,0,0,.3);
+  transform:translateX(120%);
+  transition:transform .4s cubic-bezier(.4,0,.2,1),opacity .4s;
+  opacity:0;display:flex;align-items:center;gap:10px;
+  min-width:280px;
+}
+.toast.show{transform:translateX(0);opacity:1}
+.toast-success{background:rgba(16,185,129,.9);border:1px solid rgba(16,185,129,.3)}
+.toast-error{background:rgba(239,68,68,.9);border:1px solid rgba(239,68,68,.3)}
+.toast-icon{font-size:1.1rem}
+
+.skeleton{background:linear-gradient(90deg,var(--card) 25%,rgba(99,102,241,.08) 50%,var(--card) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:8px;height:16px;margin-bottom:8px}
+.skeleton-row{display:flex;gap:16px;padding:12px 16px;border-bottom:1px solid var(--border-subtle)}
+.skeleton-cell{flex:1}
+@keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
 
 @media(max-width:768px){
   .sidebar{transform:translateX(-100%)}
   .sidebar.open{transform:translateX(0)}
-  .main{margin-left:0;padding:20px 16px;padding-top:60px}
-  .hamburger{display:block}
+  .main{margin-left:0;padding:20px 16px;padding-top:64px}
+  .hamburger{display:flex;align-items:center;justify-content:center}
   .stats-grid{grid-template-columns:1fr 1fr}
+  .tabs{overflow-x:auto;width:100%;flex-wrap:nowrap}
+  .tab{white-space:nowrap;flex-shrink:0}
+  .toast-container{right:16px;left:16px}
+  .toast{min-width:auto}
 }
 @media(max-width:480px){
   .stats-grid{grid-template-columns:1fr}
+  .login-box{padding:36px 28px}
 }
 
-.fade-in{animation:fadeIn .3s ease}
-@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
-.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text-muted)}
-.spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--highlight);border-radius:50%;animation:spin .6s linear infinite;margin-right:10px}
+.fade-in{animation:fadeIn .4s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+.stagger-1{animation-delay:.05s;opacity:0}
+.stagger-2{animation-delay:.1s;opacity:0}
+.stagger-3{animation-delay:.15s;opacity:0}
+.stagger-4{animation-delay:.2s;opacity:0}
+.stagger-5{animation-delay:.25s;opacity:0}
+
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text-muted);flex-direction:column;gap:12px}
+.spinner{width:28px;height:28px;border:3px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .7s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:.85rem}
 </style>
 </head>
 <body>
 
 <div id="loginScreen" class="login-wrap">
+  <div class="login-bg">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
   <div class="login-box">
-    <h1>🔐 Dashboard Login</h1>
-    <p>Florida State Roleplay Management</p>
+    <div class="login-logo">
+      <div class="shield">🛡️</div>
+      <div>
+        <h1>FSRP Dashboard</h1>
+      </div>
+    </div>
+    <p class="subtitle">Florida State Roleplay Management Portal</p>
     <input type="password" id="loginPass" placeholder="Enter dashboard key" autocomplete="current-password">
     <button onclick="doLogin()">Sign In</button>
     <div class="login-error" id="loginError">Invalid key. Please try again.</div>
@@ -143,10 +302,17 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
   <aside class="sidebar">
     <div class="sidebar-header">
-      <h2>Florida State Roleplay</h2>
+      <div class="sidebar-brand">
+        <div class="shield">🛡️</div>
+        <div class="sidebar-brand-text">
+          <h2>Florida State Roleplay</h2>
+          <span class="abbr">FSRP</span>
+        </div>
+      </div>
       <div class="status"><span class="status-dot"></span> Bot Online</div>
     </div>
     <nav class="nav">
+      <div class="nav-label">Main</div>
       <div class="nav-item active" data-section="overview" onclick="showSection('overview')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
         Overview
@@ -163,6 +329,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
         Applications
       </div>
+      <div class="nav-label">Data</div>
       <div class="nav-item" data-section="points" onclick="showSection('points')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
         Points
@@ -179,6 +346,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
         Tickets
       </div>
+      <div class="nav-label">More</div>
       <div class="nav-item" data-section="leaderboard" onclick="showSection('leaderboard')">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8m-4-4v4M6 3h12l-1 9a5 5 0 0 1-10 0L6 3zM4 3h16"/></svg>
         Leaderboard
@@ -201,16 +369,16 @@ tr:hover td{background:rgba(255,255,255,.02)}
 
     <section id="sec-overview" class="section active">
       <h1 class="page-title fade-in">Overview</h1>
-      <div class="stats-grid fade-in" id="statsGrid">
-        <div class="stat-card"><div class="icon blue">👥</div><div class="label">Total Members</div><div class="value" id="statMembers">—</div></div>
-        <div class="stat-card"><div class="icon green">⏱️</div><div class="label">Active Shifts</div><div class="value" id="statShifts">—</div></div>
-        <div class="stat-card"><div class="icon yellow">📋</div><div class="label">Pending LOAs</div><div class="value" id="statLoas">—</div></div>
-        <div class="stat-card"><div class="icon red">📝</div><div class="label">Pending Apps</div><div class="value" id="statApps">—</div></div>
-        <div class="stat-card"><div class="icon purple">🎫</div><div class="label">Open Tickets</div><div class="value" id="statTickets">—</div></div>
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-card fade-in stagger-1"><div class="icon blue">👥</div><div class="label">Total Members</div><div class="value" id="statMembers">—</div></div>
+        <div class="stat-card fade-in stagger-2"><div class="icon green">⏱️</div><div class="label">Active Shifts</div><div class="value" id="statShifts">—</div></div>
+        <div class="stat-card fade-in stagger-3"><div class="icon yellow">📋</div><div class="label">Pending LOAs</div><div class="value" id="statLoas">—</div></div>
+        <div class="stat-card fade-in stagger-4"><div class="icon red">📝</div><div class="label">Pending Apps</div><div class="value" id="statApps">—</div></div>
+        <div class="stat-card fade-in stagger-5"><div class="icon purple">🎫</div><div class="label">Open Tickets</div><div class="value" id="statTickets">—</div></div>
       </div>
       <div class="card fade-in">
         <div class="card-header"><h3>Recent Mod Actions</h3></div>
-        <div class="card-body" id="overviewModlogs"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="overviewModlogs"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
@@ -222,7 +390,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <button class="tab" onclick="loadShifts('leaderboard',this)">Leaderboard</button>
       </div>
       <div class="card fade-in">
-        <div class="card-body" id="shiftsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="shiftsContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
@@ -234,7 +402,7 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <button class="tab" onclick="loadLOA('denied',this)">Denied</button>
       </div>
       <div class="card fade-in">
-        <div class="card-body" id="loaContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="loaContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
@@ -246,14 +414,14 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <button class="tab" onclick="loadApps('denied',this)">Denied</button>
       </div>
       <div class="card fade-in">
-        <div class="card-body" id="appsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="appsContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
     <section id="sec-points" class="section">
       <h1 class="page-title fade-in">Points</h1>
       <div class="card fade-in">
-        <div class="card-body" id="pointsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="pointsContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
@@ -270,14 +438,30 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <button class="tab" onclick="loadCases('UNBAN',this)">Unbans</button>
       </div>
       <div class="card fade-in">
-        <div class="card-body" id="casesContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-header">
+          <h3>Case Records</h3>
+        </div>
+        <div class="card-body">
+          <div class="search-bar">
+            <input type="text" class="search-input" id="casesSearch" placeholder="Search by target ID or reason..." oninput="filterCases()">
+          </div>
+          <div id="casesContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
+        </div>
       </div>
     </section>
 
     <section id="sec-modlogs" class="section">
       <h1 class="page-title fade-in">Mod Logs</h1>
       <div class="card fade-in">
-        <div class="card-body" id="modlogsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-header">
+          <h3>Moderation Log</h3>
+        </div>
+        <div class="card-body">
+          <div class="search-bar">
+            <input type="text" class="search-input" id="modlogsSearch" placeholder="Search by action or target..." oninput="filterModlogs()">
+          </div>
+          <div id="modlogsContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
+        </div>
       </div>
     </section>
 
@@ -288,28 +472,36 @@ tr:hover td{background:rgba(255,255,255,.02)}
         <button class="tab" onclick="loadTickets('closed',this)">Closed</button>
       </div>
       <div class="card fade-in">
-        <div class="card-body" id="ticketsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-header">
+          <h3>Support Tickets</h3>
+        </div>
+        <div class="card-body">
+          <div class="search-bar">
+            <input type="text" class="search-input" id="ticketsSearch" placeholder="Search by user ID..." oninput="filterTickets()">
+          </div>
+          <div id="ticketsContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
+        </div>
       </div>
     </section>
 
     <section id="sec-leaderboard" class="section">
       <h1 class="page-title fade-in">XP Leaderboard</h1>
       <div class="card fade-in">
-        <div class="card-body" id="leaderboardContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="leaderboardContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
     <section id="sec-logging" class="section">
       <h1 class="page-title fade-in">Logging Config</h1>
       <div class="card fade-in">
-        <div class="card-body" id="loggingContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="loggingContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
     <section id="sec-antiraid" class="section">
       <h1 class="page-title fade-in">Anti-Raid</h1>
       <div class="card fade-in">
-        <div class="card-body" id="antiraidContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+        <div class="card-body" id="antiraidContent"><div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div></div>
       </div>
     </section>
 
@@ -321,15 +513,48 @@ tr:hover td{background:rgba(255,255,255,.02)}
     <h3 id="denyModalTitle">Deny Request</h3>
     <textarea id="denyReason" placeholder="Enter reason for denial..."></textarea>
     <div class="modal-actions">
-      <button class="btn" style="background:var(--accent);color:var(--text)" onclick="closeDenyModal()">Cancel</button>
+      <button class="btn" style="background:rgba(99,102,241,.15);color:var(--text)" onclick="closeDenyModal()">Cancel</button>
       <button class="btn btn-deny" onclick="submitDeny()">Deny</button>
     </div>
   </div>
 </div>
 
+<div class="toast-container" id="toastContainer"></div>
+
 <script>
 const API = '/api';
 let denyState = {};
+let casesCache = [];
+let modlogsCache = [];
+let ticketsCache = [];
+
+function showToast(message, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const toast = document.createElement('div');
+  toast.className = `toast toast-${type}`;
+  const icon = type === 'success' ? '✓' : '✕';
+  toast.innerHTML = `<span class="toast-icon">${icon}</span><span>${escapeHtml(message)}</span>`;
+  container.appendChild(toast);
+  requestAnimationFrame(() => { requestAnimationFrame(() => { toast.classList.add('show'); }); });
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 400);
+  }, 3500);
+}
+
+function animateCount(el, target) {
+  const duration = 600;
+  const start = performance.now();
+  const from = 0;
+  target = parseInt(target) || 0;
+  function step(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    el.textContent = Math.round(from + (target - from) * eased);
+    if (progress < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
 
 async function api(path, opts = {}) {
   const res = await fetch(API + path, {
@@ -406,7 +631,19 @@ function showSection(name) {
 }
 
 function setLoading(id) {
-  document.getElementById(id).innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+  document.getElementById(id).innerHTML = '<div class="loading"><div class="spinner"></div><span class="loading-text">Loading...</span></div>';
+}
+
+function setSkeletonLoading(id, rows = 5) {
+  let html = '';
+  for (let i = 0; i < rows; i++) {
+    html += '<div class="skeleton-row">';
+    for (let j = 0; j < 4; j++) {
+      html += '<div class="skeleton-cell"><div class="skeleton" style="width:' + (60 + Math.random() * 30) + '%;height:14px"></div></div>';
+    }
+    html += '</div>';
+  }
+  document.getElementById(id).innerHTML = html;
 }
 
 function formatDuration(ms) {
@@ -447,36 +684,48 @@ function setTabActive(btn) {
   }
 }
 
+function emptyState(icon, text, hint) {
+  return `<div class="empty"><div class="empty-icon">${icon}</div><div class="empty-text">${text}</div>${hint ? '<div class="empty-hint">' + hint + '</div>' : ''}</div>`;
+}
+
 async function loadOverview() {
   const data = await api('/stats');
   if (!data) return;
-  document.getElementById('statMembers').textContent = data.totalMembers ?? '—';
-  document.getElementById('statShifts').textContent = data.activeShifts ?? 0;
-  document.getElementById('statLoas').textContent = data.pendingLoas ?? 0;
-  document.getElementById('statApps').textContent = data.pendingApps ?? 0;
-  document.getElementById('statTickets').textContent = data.openTickets ?? 0;
+
+  const fields = [
+    { id: 'statMembers', val: data.totalMembers },
+    { id: 'statShifts', val: data.activeShifts ?? 0 },
+    { id: 'statLoas', val: data.pendingLoas ?? 0 },
+    { id: 'statApps', val: data.pendingApps ?? 0 },
+    { id: 'statTickets', val: data.openTickets ?? 0 }
+  ];
+  fields.forEach(f => {
+    const el = document.getElementById(f.id);
+    if (f.val !== undefined && f.val !== null) animateCount(el, f.val);
+    else el.textContent = '—';
+  });
 
   const logs = await api('/modlogs');
   const el = document.getElementById('overviewModlogs');
-  if (!logs || !logs.length) { el.innerHTML = '<div class="empty">No recent mod actions</div>'; return; }
+  if (!logs || !logs.length) { el.innerHTML = emptyState('📋', 'No recent mod actions', 'Actions will appear here once moderators take action'); return; }
   const rows = logs.slice(0, 10).map(l => `<tr>
-    <td>${escapeHtml(l.action_type || l.type || '—')}</td>
-    <td>${escapeHtml(l.target_id || l.user_id || '—')}</td>
-    <td>${escapeHtml(l.moderator_id || l.mod_id || '—')}</td>
+    <td>${escapeHtml(l.action || '—')}</td>
+    <td>${escapeHtml(l.target_id || '—')}</td>
+    <td>${escapeHtml(l.moderator_id || '—')}</td>
     <td>${escapeHtml(l.reason || '—')}</td>
-    <td>${formatDate(l.created_at || l.timestamp)}</td>
+    <td>${formatDate(l.timestamp)}</td>
   </tr>`).join('');
   el.innerHTML = `<table><thead><tr><th>Action</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 async function loadShifts(filter, btn) {
   setTabActive(btn);
-  setLoading('shiftsContent');
+  setSkeletonLoading('shiftsContent');
   const el = document.getElementById('shiftsContent');
 
   if (filter === 'leaderboard') {
     const data = await api('/shifts/leaderboard');
-    if (!data || !data.length) { el.innerHTML = '<div class="empty">No shift data</div>'; return; }
+    if (!data || !data.length) { el.innerHTML = emptyState('⏱️', 'No shift data', 'Start a shift to see leaderboard data'); return; }
     const rows = data.map((u, i) => {
       const rankClass = i < 3 ? `rank-${i+1}` : 'rank-default';
       return `<tr>
@@ -491,7 +740,7 @@ async function loadShifts(filter, btn) {
   }
 
   const data = await api('/shifts?filter=' + filter);
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No shifts found</div>'; return; }
+  if (!data || !data.length) { el.innerHTML = emptyState('⏱️', 'No shifts found', 'No ' + filter + ' shifts to display'); return; }
 
   if (filter === 'active') {
     const rows = data.map(s => `<tr>
@@ -524,10 +773,10 @@ function updateTimers() {
 
 async function loadLOA(status, btn) {
   setTabActive(btn);
-  setLoading('loaContent');
+  setSkeletonLoading('loaContent');
   const data = await api('/loa?status=' + status);
   const el = document.getElementById('loaContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No LOA requests</div>'; return; }
+  if (!data || !data.length) { el.innerHTML = emptyState('📋', 'No LOA requests', 'No ' + status + ' LOA requests found'); return; }
   const rows = data.map(l => {
     const actions = status === 'pending' ? `
       <button class="btn btn-sm btn-approve" onclick="approveLOA(${l.id})">Approve</button>
@@ -546,16 +795,18 @@ async function loadLOA(status, btn) {
 }
 
 async function approveLOA(id) {
-  await api(`/loa/${id}/approve`, { method: 'POST' });
+  const result = await api(`/loa/${id}/approve`, { method: 'POST' });
+  if (result && result.success) showToast('LOA request approved successfully');
+  else showToast('Failed to approve LOA request', 'error');
   loadLOA('pending');
 }
 
 async function loadApps(status, btn) {
   setTabActive(btn);
-  setLoading('appsContent');
+  setSkeletonLoading('appsContent');
   const data = await api('/applications?status=' + status);
   const el = document.getElementById('appsContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No applications</div>'; return; }
+  if (!data || !data.length) { el.innerHTML = emptyState('📝', 'No applications', 'No ' + status + ' applications found'); return; }
   const rows = data.map(a => {
     let answers = '';
     let parsed = a.answers;
@@ -583,7 +834,7 @@ async function loadApps(status, btn) {
       <td>${escapeHtml(a.template_name || a.type || '—')}</td>
       <td>${answers || '—'}</td>
       <td>${statusBadge(a.status || status)}</td>
-      <td>${formatDate(a.created_at || a.submitted_at)}</td>
+      <td>${formatDate(a.timestamp || a.created_at || a.submitted_at)}</td>
       <td>${actions}</td>
     </tr>`;
   }).join('');
@@ -591,7 +842,9 @@ async function loadApps(status, btn) {
 }
 
 async function approveApp(id) {
-  await api(`/applications/${id}/approve`, { method: 'POST' });
+  const result = await api(`/applications/${id}/approve`, { method: 'POST' });
+  if (result && result.success) showToast('Application approved successfully');
+  else showToast('Failed to approve application', 'error');
   loadApps('pending');
 }
 
@@ -607,17 +860,19 @@ async function submitDeny() {
   const reason = document.getElementById('denyReason').value.trim();
   if (!reason) { document.getElementById('denyReason').style.borderColor = 'var(--danger)'; return; }
   const endpoint = denyState.type === 'loa' ? `/loa/${denyState.id}/deny` : `/applications/${denyState.id}/deny`;
-  await api(endpoint, { method: 'POST', body: JSON.stringify({ reason }) });
+  const result = await api(endpoint, { method: 'POST', body: JSON.stringify({ reason }) });
   closeDenyModal();
+  if (result && result.success) showToast(`${denyState.type === 'loa' ? 'LOA request' : 'Application'} denied`);
+  else showToast('Failed to deny request', 'error');
   if (denyState.type === 'loa') loadLOA('pending');
   else loadApps('pending');
 }
 
 async function loadPoints() {
-  setLoading('pointsContent');
+  setSkeletonLoading('pointsContent');
   const data = await api('/points');
   const el = document.getElementById('pointsContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No points data</div>'; return; }
+  if (!data || !data.length) { el.innerHTML = emptyState('⭐', 'No points data', 'Points will appear here as they are awarded'); return; }
   const rows = data.map((u, i) => `<tr>
     <td>${i + 1}</td>
     <td>${escapeHtml(u.user_id)}</td>
@@ -628,11 +883,17 @@ async function loadPoints() {
 
 async function loadCases(type, btn) {
   setTabActive(btn);
-  setLoading('casesContent');
+  setSkeletonLoading('casesContent');
   const query = type === 'all' ? '' : `?type=${type}`;
   const data = await api('/cases' + query);
   const el = document.getElementById('casesContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No cases found</div>'; return; }
+  casesCache = data || [];
+  if (!data || !data.length) { el.innerHTML = emptyState('📁', 'No cases found', 'No moderation cases to display'); return; }
+  renderCases(data);
+}
+
+function renderCases(data) {
+  const el = document.getElementById('casesContent');
   const typeStyles = {
     WARN: { emoji: '⚠️', badge: 'badge-warning', label: 'Warning' },
     KICK: { emoji: '👢', badge: 'badge-danger', label: 'Kick' },
@@ -656,43 +917,96 @@ async function loadCases(type, btn) {
   el.innerHTML = `<table><thead><tr><th>Case</th><th>Type</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+function filterCases() {
+  const q = document.getElementById('casesSearch').value.toLowerCase().trim();
+  if (!q) { renderCases(casesCache); return; }
+  const filtered = casesCache.filter(c =>
+    (c.target_id && c.target_id.toLowerCase().includes(q)) ||
+    (c.reason && c.reason.toLowerCase().includes(q))
+  );
+  if (!filtered.length) {
+    document.getElementById('casesContent').innerHTML = emptyState('🔍', 'No matching cases', 'Try a different search term');
+    return;
+  }
+  renderCases(filtered);
+}
+
 async function loadModlogs() {
-  setLoading('modlogsContent');
+  setSkeletonLoading('modlogsContent');
   const data = await api('/modlogs');
   const el = document.getElementById('modlogsContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No mod logs</div>'; return; }
+  modlogsCache = data || [];
+  if (!data || !data.length) { el.innerHTML = emptyState('🛡️', 'No mod logs', 'Moderation logs will appear here'); return; }
+  renderModlogs(data);
+}
+
+function renderModlogs(data) {
+  const el = document.getElementById('modlogsContent');
   const rows = data.map(l => `<tr>
-    <td>${escapeHtml(l.action_type || l.type || '—')}</td>
-    <td>${escapeHtml(l.target_id || l.user_id || '—')}</td>
-    <td>${escapeHtml(l.moderator_id || l.mod_id || '—')}</td>
+    <td>${escapeHtml(l.action || '—')}</td>
+    <td>${escapeHtml(l.target_id || '—')}</td>
+    <td>${escapeHtml(l.moderator_id || '—')}</td>
     <td>${escapeHtml(l.reason || '—')}</td>
-    <td>${formatDate(l.created_at || l.timestamp)}</td>
+    <td>${formatDate(l.timestamp)}</td>
   </tr>`).join('');
   el.innerHTML = `<table><thead><tr><th>Action</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+function filterModlogs() {
+  const q = document.getElementById('modlogsSearch').value.toLowerCase().trim();
+  if (!q) { renderModlogs(modlogsCache); return; }
+  const filtered = modlogsCache.filter(l =>
+    (l.action && l.action.toLowerCase().includes(q)) ||
+    (l.target_id && l.target_id.toLowerCase().includes(q))
+  );
+  if (!filtered.length) {
+    document.getElementById('modlogsContent').innerHTML = emptyState('🔍', 'No matching logs', 'Try a different search term');
+    return;
+  }
+  renderModlogs(filtered);
+}
+
 async function loadTickets(status, btn) {
   setTabActive(btn);
-  setLoading('ticketsContent');
+  setSkeletonLoading('ticketsContent');
   const data = await api('/tickets?status=' + status);
   const el = document.getElementById('ticketsContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No tickets</div>'; return; }
+  ticketsCache = data || [];
+  if (!data || !data.length) { el.innerHTML = emptyState('🎫', 'No tickets', 'No ' + status + ' tickets to display'); return; }
+  renderTickets(data, status);
+}
+
+function renderTickets(data, status) {
+  const el = document.getElementById('ticketsContent');
   const rows = data.map(t => `<tr>
     <td>${escapeHtml(t.id?.toString() || '—')}</td>
     <td>${escapeHtml(t.user_id || '—')}</td>
     <td>${escapeHtml(t.channel_id || '—')}</td>
-    <td>${statusBadge(t.status || status)}</td>
+    <td>${statusBadge(t.status || status || 'open')}</td>
     <td>${formatDate(t.created_at || t.opened_at)}</td>
     <td>${t.closed_at ? formatDate(t.closed_at) : '—'}</td>
   </tr>`).join('');
   el.innerHTML = `<table><thead><tr><th>ID</th><th>User</th><th>Channel</th><th>Status</th><th>Opened</th><th>Closed</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
+function filterTickets() {
+  const q = document.getElementById('ticketsSearch').value.toLowerCase().trim();
+  if (!q) { renderTickets(ticketsCache); return; }
+  const filtered = ticketsCache.filter(t =>
+    (t.user_id && t.user_id.toLowerCase().includes(q))
+  );
+  if (!filtered.length) {
+    document.getElementById('ticketsContent').innerHTML = emptyState('🔍', 'No matching tickets', 'Try a different user ID');
+    return;
+  }
+  renderTickets(filtered);
+}
+
 async function loadLeaderboard() {
-  setLoading('leaderboardContent');
+  setSkeletonLoading('leaderboardContent');
   const data = await api('/levels/leaderboard');
   const el = document.getElementById('leaderboardContent');
-  if (!data || !data.length) { el.innerHTML = '<div class="empty">No leaderboard data</div>'; return; }
+  if (!data || !data.length) { el.innerHTML = emptyState('🏆', 'No leaderboard data', 'XP leaderboard will populate as members chat'); return; }
   const rows = data.map((u, i) => {
     const rankClass = i < 3 ? `rank-${i+1}` : 'rank-default';
     return `<tr>
@@ -706,31 +1020,31 @@ async function loadLeaderboard() {
 }
 
 async function loadLogging() {
-  setLoading('loggingContent');
+  setSkeletonLoading('loggingContent');
   const data = await api('/logging');
   const el = document.getElementById('loggingContent');
   if (!data || !data.length) {
-    el.innerHTML = '<div class="empty">No logging channels configured. Use <code>!logging &lt;category&gt; #channel</code> to set up.</div>';
+    el.innerHTML = emptyState('📝', 'No logging channels configured', 'Use !logging <category> #channel to set up');
     return;
   }
   const categories = ['messages', 'members', 'voice', 'server', 'moderation'];
   const rows = categories.map(cat => {
     const entry = data.find(d => d.category === cat);
-    const status = entry ? `<span style="color:#4ade80">&lt;#${entry.channel_id}&gt;</span>` : '<span style="color:var(--text-muted)">Disabled</span>';
+    const status = entry ? `<span style="color:var(--cyan)">&lt;#${entry.channel_id}&gt;</span>` : '<span style="color:var(--text-muted)">Disabled</span>';
     return `<tr><td><strong>${cat.charAt(0).toUpperCase() + cat.slice(1)}</strong></td><td>${status}</td></tr>`;
   }).join('');
   el.innerHTML = `<table><thead><tr><th>Category</th><th>Channel</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 async function loadAntiRaid() {
-  setLoading('antiraidContent');
+  setSkeletonLoading('antiraidContent');
   const data = await api('/antiraid');
   const el = document.getElementById('antiraidContent');
   if (!data) {
-    el.innerHTML = '<div class="empty">Anti-raid not configured. Use <code>!antiraid enable</code> to set up.</div>';
+    el.innerHTML = emptyState('🛡️', 'Anti-raid not configured', 'Use !antiraid enable to set up');
     return;
   }
-  const enabled = data.enabled ? '<span style="color:#4ade80">Enabled</span>' : '<span style="color:#ef4444">Disabled</span>';
+  const enabled = data.enabled ? '<span style="color:var(--success)">Enabled</span>' : '<span style="color:var(--danger)">Disabled</span>';
   el.innerHTML = `
     <table>
       <tbody>

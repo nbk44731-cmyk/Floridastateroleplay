@@ -325,6 +325,22 @@ bot.on('messageCreate', async (message) => {
         else if (command === 'embedbuilder') await handleEmbedBuilderCommand(message);
         else if (command === 'editmsg') await handleEditMsgCommand(message, args);
         else if (command === 'rules') await handleRulesCommand(message, args);
+        else if (command === 'dashboard') {
+            if (!message.member.roles.cache.has(ROLES.STAFF)) {
+                return message.reply('Only staff can use this command.');
+            }
+            const dashboardUrl = `https://${process.env.REPLIT_DEV_DOMAIN || process.env.REPL_SLUG + '.replit.app'}`;
+            await message.reply({
+                embeds: [{
+                    color: 0x5555FF,
+                    title: '📊 Dashboard',
+                    description: `Access the server dashboard here:\n**[Open Dashboard](${dashboardUrl})**`,
+                    fields: [{ name: 'URL', value: dashboardUrl, inline: false }],
+                    footer: { text: 'Florida State Roleplay' },
+                    timestamp: new Date().toISOString()
+                }]
+            });
+        }
         else if (SHIFT_COMMANDS.includes(command)) await handleShiftCommand(message, command, args, bot);
         else if (UTILITY_COMMANDS.includes(command)) await handleUtilityCommand(command, message, args, bot);
         else if (FUN_COMMANDS.includes(command)) await handleFunCommand(message, command, args);
@@ -509,6 +525,41 @@ bot.on('interactionCreate', async (interaction) => {
         }
         else if (cmd === 'duty') await handleShiftCommand(fakeMessage, 'duty', [], bot);
         else if (cmd === 'offduty') await handleShiftCommand(fakeMessage, 'offduty', [], bot);
+        else if (cmd === 'shifttime') {
+            const user = interaction.options.getUser('user');
+            if (user) {
+                fakeMessage.mentions.users.set(user.id, user);
+                args = [`<@${user.id}>`];
+            }
+            await handleShiftCommand(fakeMessage, 'shifttime', args, bot);
+        }
+        else if (cmd === 'shifttop') {
+            await handleShiftCommand(fakeMessage, 'shifttop', [], bot);
+        }
+        else if (cmd === 'loa') {
+            const sub = interaction.options.getString('action');
+            const loaArgs = interaction.options.getString('args');
+            args = [sub];
+            if (loaArgs) args.push(...loaArgs.split(' '));
+            await handleShiftCommand(fakeMessage, 'loa', args, bot);
+        }
+        else if (cmd === 'dashboard') {
+            if (!interaction.member.roles.cache.has(ROLES.STAFF)) {
+                return interaction.reply({ content: 'Only staff can use this command.', ephemeral: true });
+            }
+            const dashboardUrl = `https://${process.env.REPLIT_DEV_DOMAIN || process.env.REPL_SLUG + '.replit.app'}`;
+            return interaction.reply({
+                embeds: [{
+                    color: 0x5555FF,
+                    title: '📊 Dashboard',
+                    description: `Access the server dashboard here:\n**[Open Dashboard](${dashboardUrl})**`,
+                    fields: [{ name: 'URL', value: dashboardUrl, inline: false }],
+                    footer: { text: 'Florida State Roleplay' },
+                    timestamp: new Date().toISOString()
+                }],
+                ephemeral: true
+            });
+        }
         else if (cmd === 'warn') {
             const user = interaction.options.getUser('user');
             const reason = interaction.options.getString('reason');
@@ -770,6 +821,15 @@ bot.once('ready', async () => {
         { name: 'apply', description: 'Apply for a position', options: [{ name: 'type', description: 'Application type', type: 3, required: true }] },
         { name: 'duty', description: 'Clock in for a shift' },
         { name: 'offduty', description: 'Clock out from your shift' },
+        { name: 'shifttime', description: 'View shift time stats', options: [
+            { name: 'user', description: 'User to check', type: 6, required: false }
+        ]},
+        { name: 'shifttop', description: 'Weekly shift leaderboard' },
+        { name: 'loa', description: 'Leave of Absence management', options: [
+            { name: 'action', description: 'request, approve, deny, list, or active', type: 3, required: true },
+            { name: 'args', description: 'Additional arguments (e.g. dates and reason)', type: 3, required: false }
+        ]},
+        { name: 'dashboard', description: 'Get the dashboard URL (staff only)' },
         { name: 'setlogchannel', description: 'Set the mod log channel', options: [{ name: 'channel', description: 'Channel', type: 7, required: true }] },
         { name: 'warn', description: 'Warn a user', options: [
             { name: 'user', description: 'User to warn', type: 6, required: true },
