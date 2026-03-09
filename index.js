@@ -162,6 +162,109 @@ bot.on('messageCreate', async (message) => {
     }
 });
 
+bot.on('interactionCreate', async (interaction) => {
+    if (!interaction.isChatInputCommand()) return;
+
+    const fakeMessage = {
+        author: interaction.user,
+        member: interaction.member,
+        guild: interaction.guild,
+        channel: interaction.channel,
+        mentions: {
+            users: new Map(),
+            channels: new Map(),
+            roles: new Map()
+        },
+        reply: async (content) => {
+            try {
+                if (interaction.replied || interaction.deferred) {
+                    return interaction.followUp(content);
+                }
+                return interaction.reply(content);
+            } catch (e) {
+                console.error('Slash reply error:', e.message);
+            }
+        },
+        content: ''
+    };
+
+    const cmd = interaction.commandName;
+    let args = [];
+
+    try {
+        if (cmd === 'help') {
+            const fields = Object.entries(HELP_CATEGORIES).map(([category, cmds]) => ({
+                name: `📁 ${category}`,
+                value: cmds.map(c => `\`${c.cmd}\` — ${c.desc}`).join('\n'),
+                inline: false
+            }));
+            const mid = Math.ceil(fields.length / 2);
+            return interaction.reply({
+                embeds: [
+                    { color: 0x5555FF, title: '📖 Bot Commands (1/2)', fields: fields.slice(0, mid), footer: { text: 'Page 1 of 2' } },
+                    { color: 0x5555FF, title: '📖 Bot Commands (2/2)', fields: fields.slice(mid), footer: { text: 'Page 2 of 2' } }
+                ]
+            });
+        }
+
+        if (cmd === 'ticket') {
+            args = [interaction.options.getString('subject') || 'No subject'];
+            await handleTicketCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'claim') await handleClaimCommand(fakeMessage, bot);
+        else if (cmd === 'close') await handleCloseCommand(fakeMessage, bot);
+        else if (cmd === 'points') {
+            const action = interaction.options.getString('action');
+            const user = interaction.options.getUser('user');
+            const amount = interaction.options.getInteger('amount');
+            const reason = interaction.options.getString('reason');
+            args = [action];
+            if (user) {
+                args.push(`<@${user.id}>`);
+                fakeMessage.mentions.users.set(user.id, user);
+            }
+            if (amount) args.push(String(amount));
+            if (reason) args.push(reason);
+            await handlePointsCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'modlogs') {
+            const user = interaction.options.getUser('user');
+            if (user) fakeMessage.mentions.users.set(user.id, user);
+            fakeMessage.mentions.users.first = () => user;
+            await handleModlogsCommand(fakeMessage, []);
+        }
+        else if (cmd === 'automod') {
+            const action = interaction.options.getString('action');
+            args = action ? action.split(' ') : [];
+            await handleAutomodCommand(fakeMessage, args);
+        }
+        else if (cmd === 'erlc') {
+            const action = interaction.options.getString('action');
+            const extraArgs = interaction.options.getString('args');
+            args = [action];
+            if (extraArgs) args.push(...extraArgs.split(' '));
+            await handleErlcCommand(fakeMessage, args, bot);
+        }
+        else if (cmd === 'starboard') {
+            const action = interaction.options.getString('action');
+            args = action ? action.split(' ') : [];
+            await handleStarboardCommand(fakeMessage, args);
+        }
+        else if (cmd === 'setlogchannel') {
+            const channel = interaction.options.getChannel('channel');
+            if (!interaction.member.roles.cache.has(ROLES.STAFF)) {
+                return interaction.reply('Only staff can set the log channel.');
+            }
+            setModLogChannel(channel.id);
+            return interaction.reply(`✅ Mod log channel set to <#${channel.id}>.`);
+        }
+    } catch (e) {
+        console.error(`Slash command error (${cmd}):`, e);
+        const replyFn = interaction.replied || interaction.deferred ? interaction.followUp : interaction.reply;
+        replyFn.call(interaction, 'An error occurred while processing that command.').catch(() => {});
+    }
+});
+
 setupModLogEvents(bot);
 setupStarboardEvents(bot);
 
@@ -169,6 +272,35 @@ bot.once('ready', async () => {
     console.log(`Logged in as ${bot.user.tag}`);
     await initDatabase();
     console.log('Database initialized');
+
+    const slashCommands = [
+        { name: 'help', description: 'Show all available commands' },
+        { name: 'ticket', description: 'Open a support ticket', options: [{ name: 'subject', description: 'Ticket subject', type: 3, required: false }] },
+        { name: 'claim', description: 'Claim an open ticket' },
+        { name: 'close', description: 'Close the current ticket' },
+        { name: 'points', description: 'Manage user points', options: [
+            { name: 'action', description: 'add, remove, check, reset, or thresholds', type: 3, required: true },
+            { name: 'user', description: 'Target user', type: 6, required: false },
+            { name: 'amount', description: 'Point amount', type: 4, required: false },
+            { name: 'reason', description: 'Reason', type: 3, required: false }
+        ]},
+        { name: 'modlogs', description: 'View mod logs for a user', options: [{ name: 'user', description: 'Target user', type: 6, required: true }] },
+        { name: 'automod', description: 'Manage auto-moderation settings', options: [{ name: 'action', description: 'Subcommand (toggle, words, links, spam, caps, mentions)', type: 3, required: false }] },
+        { name: 'erlc', description: 'ERLC server commands', options: [
+            { name: 'action', description: 'Subcommand (server, players, command, kick, ban, etc)', type: 3, required: true },
+            { name: 'args', description: 'Additional arguments', type: 3, required: false }
+        ]},
+        { name: 'starboard', description: 'Manage starboard settings', options: [{ name: 'action', description: 'Subcommand (settings, channel, threshold, emoji, selfstar, ignore)', type: 3, required: false }] },
+        { name: 'setlogchannel', description: 'Set the mod log channel', options: [{ name: 'channel', description: 'Channel for mod logs', type: 7, required: true }] }
+    ];
+
+    try {
+        await bot.application.commands.set(slashCommands);
+        console.log(`Registered ${slashCommands.length} slash commands`);
+    } catch (e) {
+        console.error('Failed to register slash commands:', e.message);
+    }
+
     console.log('All modules loaded: Tickets, Points, ModLogs, AutoMod, ERLC, Starboard');
     console.log('Bot is ready!');
 });
