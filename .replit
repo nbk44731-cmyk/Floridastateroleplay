@@ -10,7 +10,7 @@ channel = "stable-24_11"
 
 [deployment]
 run = ["node", "index.js"]
-deploymentTarget = "gce"
+deploymentTarget = "vm"
 ignorePorts = true
 
 [agent]
