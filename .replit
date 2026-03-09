@@ -43,7 +43,6 @@ outputType = "webview"
 [userenv]
 
 [userenv.shared]
-DASHBOARD_KEY = "fsrp2026"
 
 [[ports]]
 localPort = 5000
