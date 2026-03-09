@@ -1,0 +1,626 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Florida State Roleplay — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#1a1a2e;--card:#16213e;--accent:#0f3460;--highlight:#e94560;--text:#e0e0e0;--text-muted:#8892b0;--success:#00c853;--warning:#ffab00;--danger:#ff1744;--border:rgba(255,255,255,.06)}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden}
+a{color:var(--highlight);text-decoration:none}
+
+.login-wrap{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:20px}
+.login-box{background:var(--card);border-radius:16px;padding:48px 40px;width:100%;max-width:400px;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.login-box h1{font-size:1.5rem;margin-bottom:8px;color:#fff}
+.login-box p{color:var(--text-muted);margin-bottom:28px;font-size:.9rem}
+.login-box input{width:100%;padding:12px 16px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:.95rem;outline:none;transition:border .2s}
+.login-box input:focus{border-color:var(--highlight)}
+.login-box button{width:100%;padding:12px;margin-top:16px;border:none;border-radius:8px;background:var(--highlight);color:#fff;font-size:1rem;font-weight:600;cursor:pointer;transition:opacity .2s}
+.login-box button:hover{opacity:.85}
+.login-error{color:var(--danger);font-size:.85rem;margin-top:10px;display:none}
+
+.app{display:none;min-height:100vh}
+.sidebar{position:fixed;left:0;top:0;bottom:0;width:240px;background:var(--card);border-right:1px solid var(--border);display:flex;flex-direction:column;z-index:100;transition:transform .3s}
+.sidebar-header{padding:24px 20px;border-bottom:1px solid var(--border)}
+.sidebar-header h2{font-size:1rem;color:#fff;font-weight:700}
+.sidebar-header .status{display:inline-flex;align-items:center;gap:6px;font-size:.75rem;color:var(--success);margin-top:6px}
+.sidebar-header .status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.nav{flex:1;padding:12px 10px;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;color:var(--text-muted);cursor:pointer;transition:all .15s;font-size:.9rem;font-weight:500;margin-bottom:2px}
+.nav-item:hover{background:rgba(255,255,255,.05);color:var(--text)}
+.nav-item.active{background:var(--accent);color:#fff}
+.nav-item svg{width:18px;height:18px;flex-shrink:0}
+.sidebar-footer{padding:16px 20px;border-top:1px solid var(--border)}
+.sidebar-footer button{width:100%;padding:8px;border:1px solid var(--border);border-radius:8px;background:transparent;color:var(--text-muted);cursor:pointer;font-size:.85rem;transition:all .15s}
+.sidebar-footer button:hover{border-color:var(--danger);color:var(--danger)}
+
+.main{margin-left:240px;padding:28px 32px;min-height:100vh}
+.page-title{font-size:1.5rem;font-weight:700;color:#fff;margin-bottom:24px}
+
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;margin-bottom:28px}
+.stat-card{background:var(--card);border-radius:12px;padding:20px 24px;border:1px solid var(--border);transition:transform .15s}
+.stat-card:hover{transform:translateY(-2px)}
+.stat-card .label{font-size:.8rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+.stat-card .value{font-size:1.8rem;font-weight:700;color:#fff}
+.stat-card .icon{float:right;width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:1.2rem}
+.stat-card .icon.blue{background:rgba(15,52,96,.5)}
+.stat-card .icon.red{background:rgba(233,69,96,.15)}
+.stat-card .icon.green{background:rgba(0,200,83,.15)}
+.stat-card .icon.yellow{background:rgba(255,171,0,.15)}
+.stat-card .icon.purple{background:rgba(156,39,176,.15)}
+
+.card{background:var(--card);border-radius:12px;border:1px solid var(--border);overflow:hidden;margin-bottom:20px}
+.card-header{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-header h3{font-size:1rem;font-weight:600;color:#fff}
+.card-body{padding:20px}
+
+table{width:100%;border-collapse:collapse}
+th{text-align:left;padding:10px 14px;font-size:.75rem;text-transform:uppercase;letter-spacing:.5px;color:var(--text-muted);border-bottom:1px solid var(--border);font-weight:600}
+td{padding:10px 14px;font-size:.875rem;border-bottom:1px solid var(--border);color:var(--text)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:rgba(255,255,255,.02)}
+
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:.75rem;font-weight:600}
+.badge-success{background:rgba(0,200,83,.15);color:var(--success)}
+.badge-warning{background:rgba(255,171,0,.15);color:var(--warning)}
+.badge-danger{background:rgba(255,23,68,.15);color:var(--danger)}
+.badge-info{background:rgba(15,52,96,.4);color:#64b5f6}
+.badge-neutral{background:rgba(255,255,255,.08);color:var(--text-muted)}
+
+.btn{padding:6px 14px;border:none;border-radius:6px;font-size:.8rem;font-weight:600;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.8}
+.btn-approve{background:var(--success);color:#fff}
+.btn-deny{background:var(--danger);color:#fff}
+.btn-sm{padding:4px 10px;font-size:.75rem}
+
+.tabs{display:flex;gap:4px;margin-bottom:20px;background:var(--bg);border-radius:8px;padding:4px;width:fit-content}
+.tab{padding:8px 18px;border-radius:6px;font-size:.85rem;font-weight:500;color:var(--text-muted);cursor:pointer;transition:all .15s;border:none;background:none}
+.tab.active{background:var(--accent);color:#fff}
+
+.section{display:none}
+.section.active{display:block}
+
+.empty{text-align:center;padding:40px;color:var(--text-muted);font-size:.9rem}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:1000}
+.modal-overlay.show{display:flex}
+.modal{background:var(--card);border-radius:12px;padding:28px;width:100%;max-width:440px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.modal h3{margin-bottom:16px;color:#fff}
+.modal textarea{width:100%;padding:10px 14px;border:1px solid var(--border);border-radius:8px;background:var(--bg);color:var(--text);font-size:.9rem;resize:vertical;min-height:80px;outline:none;font-family:inherit}
+.modal-actions{display:flex;gap:10px;margin-top:16px;justify-content:flex-end}
+
+.leaderboard-rank{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;font-size:.8rem;font-weight:700}
+.rank-1{background:linear-gradient(135deg,#ffd700,#ffaa00);color:#000}
+.rank-2{background:linear-gradient(135deg,#c0c0c0,#a0a0a0);color:#000}
+.rank-3{background:linear-gradient(135deg,#cd7f32,#a0522d);color:#fff}
+.rank-default{background:var(--accent);color:var(--text)}
+
+.answers-list{list-style:none;padding:0}
+.answers-list li{padding:8px 0;border-bottom:1px solid var(--border)}
+.answers-list li:last-child{border-bottom:none}
+.answers-list .q{font-size:.8rem;color:var(--text-muted);margin-bottom:2px}
+.answers-list .a{font-size:.9rem}
+
+.hamburger{display:none;position:fixed;top:16px;left:16px;z-index:200;background:var(--card);border:1px solid var(--border);border-radius:8px;padding:8px 10px;cursor:pointer;color:var(--text)}
+
+.timer{font-family:'Inter',monospace;color:var(--success);font-weight:600}
+
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0;padding:20px 16px;padding-top:60px}
+  .hamburger{display:block}
+  .stats-grid{grid-template-columns:1fr 1fr}
+}
+@media(max-width:480px){
+  .stats-grid{grid-template-columns:1fr}
+}
+
+.fade-in{animation:fadeIn .3s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--text-muted)}
+.spinner{width:24px;height:24px;border:3px solid var(--border);border-top-color:var(--highlight);border-radius:50%;animation:spin .6s linear infinite;margin-right:10px}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div id="loginScreen" class="login-wrap">
+  <div class="login-box">
+    <h1>🔐 Dashboard Login</h1>
+    <p>Florida State Roleplay Management</p>
+    <input type="password" id="loginPass" placeholder="Enter dashboard key" autocomplete="current-password">
+    <button onclick="doLogin()">Sign In</button>
+    <div class="login-error" id="loginError">Invalid key. Please try again.</div>
+  </div>
+</div>
+
+<div id="app" class="app">
+  <button class="hamburger" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
+
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h2>Florida State Roleplay</h2>
+      <div class="status"><span class="status-dot"></span> Bot Online</div>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" data-section="overview" onclick="showSection('overview')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Overview
+      </div>
+      <div class="nav-item" data-section="shifts" onclick="showSection('shifts')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+        Shifts
+      </div>
+      <div class="nav-item" data-section="loa" onclick="showSection('loa')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M16 13H8m8 4H8m2-8H8"/></svg>
+        LOA Requests
+      </div>
+      <div class="nav-item" data-section="applications" onclick="showSection('applications')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><rect x="8" y="2" width="8" height="4" rx="1"/></svg>
+        Applications
+      </div>
+      <div class="nav-item" data-section="points" onclick="showSection('points')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+        Points
+      </div>
+      <div class="nav-item" data-section="modlogs" onclick="showSection('modlogs')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        Mod Logs
+      </div>
+      <div class="nav-item" data-section="tickets" onclick="showSection('tickets')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><path d="M22 6l-10 7L2 6"/></svg>
+        Tickets
+      </div>
+      <div class="nav-item" data-section="leaderboard" onclick="showSection('leaderboard')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8m-4-4v4M6 3h12l-1 9a5 5 0 0 1-10 0L6 3zM4 3h16"/></svg>
+        Leaderboard
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <button onclick="doLogout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <section id="sec-overview" class="section active">
+      <h1 class="page-title fade-in">Overview</h1>
+      <div class="stats-grid fade-in" id="statsGrid">
+        <div class="stat-card"><div class="icon blue">👥</div><div class="label">Total Members</div><div class="value" id="statMembers">—</div></div>
+        <div class="stat-card"><div class="icon green">⏱️</div><div class="label">Active Shifts</div><div class="value" id="statShifts">—</div></div>
+        <div class="stat-card"><div class="icon yellow">📋</div><div class="label">Pending LOAs</div><div class="value" id="statLoas">—</div></div>
+        <div class="stat-card"><div class="icon red">📝</div><div class="label">Pending Apps</div><div class="value" id="statApps">—</div></div>
+        <div class="stat-card"><div class="icon purple">🎫</div><div class="label">Open Tickets</div><div class="value" id="statTickets">—</div></div>
+      </div>
+      <div class="card fade-in">
+        <div class="card-header"><h3>Recent Mod Actions</h3></div>
+        <div class="card-body" id="overviewModlogs"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-shifts" class="section">
+      <h1 class="page-title fade-in">Shift Management</h1>
+      <div class="tabs fade-in">
+        <button class="tab active" onclick="loadShifts('active',this)">Active</button>
+        <button class="tab" onclick="loadShifts('history',this)">History</button>
+        <button class="tab" onclick="loadShifts('leaderboard',this)">Leaderboard</button>
+      </div>
+      <div class="card fade-in">
+        <div class="card-body" id="shiftsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-loa" class="section">
+      <h1 class="page-title fade-in">LOA Requests</h1>
+      <div class="tabs fade-in">
+        <button class="tab active" onclick="loadLOA('pending',this)">Pending</button>
+        <button class="tab" onclick="loadLOA('approved',this)">Approved</button>
+        <button class="tab" onclick="loadLOA('denied',this)">Denied</button>
+      </div>
+      <div class="card fade-in">
+        <div class="card-body" id="loaContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-applications" class="section">
+      <h1 class="page-title fade-in">Applications</h1>
+      <div class="tabs fade-in">
+        <button class="tab active" onclick="loadApps('pending',this)">Pending</button>
+        <button class="tab" onclick="loadApps('approved',this)">Approved</button>
+        <button class="tab" onclick="loadApps('denied',this)">Denied</button>
+      </div>
+      <div class="card fade-in">
+        <div class="card-body" id="appsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-points" class="section">
+      <h1 class="page-title fade-in">Points</h1>
+      <div class="card fade-in">
+        <div class="card-body" id="pointsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-modlogs" class="section">
+      <h1 class="page-title fade-in">Mod Logs</h1>
+      <div class="card fade-in">
+        <div class="card-body" id="modlogsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-tickets" class="section">
+      <h1 class="page-title fade-in">Tickets</h1>
+      <div class="tabs fade-in">
+        <button class="tab active" onclick="loadTickets('open',this)">Open</button>
+        <button class="tab" onclick="loadTickets('closed',this)">Closed</button>
+      </div>
+      <div class="card fade-in">
+        <div class="card-body" id="ticketsContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+    <section id="sec-leaderboard" class="section">
+      <h1 class="page-title fade-in">XP Leaderboard</h1>
+      <div class="card fade-in">
+        <div class="card-body" id="leaderboardContent"><div class="loading"><div class="spinner"></div>Loading...</div></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<div class="modal-overlay" id="denyModal">
+  <div class="modal">
+    <h3 id="denyModalTitle">Deny Request</h3>
+    <textarea id="denyReason" placeholder="Enter reason for denial..."></textarea>
+    <div class="modal-actions">
+      <button class="btn" style="background:var(--accent);color:var(--text)" onclick="closeDenyModal()">Cancel</button>
+      <button class="btn btn-deny" onclick="submitDeny()">Deny</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = '/api';
+let denyState = {};
+
+async function api(path, opts = {}) {
+  const res = await fetch(API + path, {
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    ...opts
+  });
+  if (res.status === 401) { doLogout(); return null; }
+  return res.json();
+}
+
+function doLogin() {
+  const pass = document.getElementById('loginPass').value;
+  fetch(API + '/login', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'same-origin',
+    body: JSON.stringify({ password: pass })
+  }).then(r => r.json()).then(d => {
+    if (d.success) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadOverview();
+    } else {
+      const err = document.getElementById('loginError');
+      err.style.display = 'block';
+      setTimeout(() => err.style.display = 'none', 3000);
+    }
+  });
+}
+
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+
+function doLogout() {
+  fetch(API + '/logout', { method: 'POST', credentials: 'same-origin' }).then(() => {
+    document.getElementById('app').style.display = 'none';
+    document.getElementById('loginScreen').style.display = 'flex';
+    document.getElementById('loginPass').value = '';
+  });
+}
+
+function checkAuth() {
+  fetch(API + '/stats', { credentials: 'same-origin' }).then(r => {
+    if (r.ok) {
+      document.getElementById('loginScreen').style.display = 'none';
+      document.getElementById('app').style.display = 'block';
+      loadOverview();
+    }
+  }).catch(() => {});
+}
+checkAuth();
+
+function showSection(name) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + name).classList.add('active');
+  document.querySelector(`.nav-item[data-section="${name}"]`).classList.add('active');
+  document.querySelector('.sidebar').classList.remove('open');
+
+  const loaders = {
+    overview: loadOverview,
+    shifts: () => loadShifts('active'),
+    loa: () => loadLOA('pending'),
+    applications: () => loadApps('pending'),
+    points: loadPoints,
+    modlogs: loadModlogs,
+    tickets: () => loadTickets('open'),
+    leaderboard: loadLeaderboard
+  };
+  if (loaders[name]) loaders[name]();
+}
+
+function setLoading(id) {
+  document.getElementById(id).innerHTML = '<div class="loading"><div class="spinner"></div>Loading...</div>';
+}
+
+function formatDuration(ms) {
+  if (!ms || ms < 0) return '0m';
+  const h = Math.floor(ms / 3600000);
+  const m = Math.floor((ms % 3600000) / 60000);
+  const s = Math.floor((ms % 60000) / 1000);
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${s}s`;
+  return `${s}s`;
+}
+
+function formatDate(ts) {
+  if (!ts) return '—';
+  const d = new Date(typeof ts === 'number' ? ts : ts);
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+}
+
+function escapeHtml(str) {
+  if (!str) return '';
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function statusBadge(status) {
+  const map = {
+    pending: 'badge-warning', approved: 'badge-success', denied: 'badge-danger',
+    open: 'badge-info', closed: 'badge-neutral', active: 'badge-success'
+  };
+  return `<span class="badge ${map[status] || 'badge-neutral'}">${escapeHtml(status)}</span>`;
+}
+
+function setTabActive(btn) {
+  if (btn) {
+    btn.closest('.tabs').querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+  }
+}
+
+async function loadOverview() {
+  const data = await api('/stats');
+  if (!data) return;
+  document.getElementById('statMembers').textContent = data.totalMembers ?? '—';
+  document.getElementById('statShifts').textContent = data.activeShifts ?? 0;
+  document.getElementById('statLoas').textContent = data.pendingLoas ?? 0;
+  document.getElementById('statApps').textContent = data.pendingApps ?? 0;
+  document.getElementById('statTickets').textContent = data.openTickets ?? 0;
+
+  const logs = await api('/modlogs');
+  const el = document.getElementById('overviewModlogs');
+  if (!logs || !logs.length) { el.innerHTML = '<div class="empty">No recent mod actions</div>'; return; }
+  const rows = logs.slice(0, 10).map(l => `<tr>
+    <td>${escapeHtml(l.action_type || l.type || '—')}</td>
+    <td>${escapeHtml(l.target_id || l.user_id || '—')}</td>
+    <td>${escapeHtml(l.moderator_id || l.mod_id || '—')}</td>
+    <td>${escapeHtml(l.reason || '—')}</td>
+    <td>${formatDate(l.created_at || l.timestamp)}</td>
+  </tr>`).join('');
+  el.innerHTML = `<table><thead><tr><th>Action</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadShifts(filter, btn) {
+  setTabActive(btn);
+  setLoading('shiftsContent');
+  const el = document.getElementById('shiftsContent');
+
+  if (filter === 'leaderboard') {
+    const data = await api('/shifts/leaderboard');
+    if (!data || !data.length) { el.innerHTML = '<div class="empty">No shift data</div>'; return; }
+    const rows = data.map((u, i) => {
+      const rankClass = i < 3 ? `rank-${i+1}` : 'rank-default';
+      return `<tr>
+        <td><span class="leaderboard-rank ${rankClass}">${i+1}</span></td>
+        <td>${escapeHtml(u.user_id)}</td>
+        <td class="timer">${formatDuration(u.total_time || u.total_duration)}</td>
+        <td>${u.shift_count ?? '—'}</td>
+      </tr>`;
+    }).join('');
+    el.innerHTML = `<table><thead><tr><th>#</th><th>User</th><th>Total Time</th><th>Shifts</th></tr></thead><tbody>${rows}</tbody></table>`;
+    return;
+  }
+
+  const data = await api('/shifts?filter=' + filter);
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No shifts found</div>'; return; }
+
+  if (filter === 'active') {
+    const rows = data.map(s => `<tr>
+      <td>${escapeHtml(s.user_id)}</td>
+      <td>${formatDate(s.start_time)}</td>
+      <td class="timer" data-start="${s.start_time}">—</td>
+    </tr>`).join('');
+    el.innerHTML = `<table><thead><tr><th>User</th><th>Started</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table>`;
+    updateTimers();
+  } else {
+    const rows = data.map(s => `<tr>
+      <td>${escapeHtml(s.user_id)}</td>
+      <td>${formatDate(s.start_time)}</td>
+      <td>${formatDate(s.end_time)}</td>
+      <td class="timer">${formatDuration(s.duration)}</td>
+    </tr>`).join('');
+    el.innerHTML = `<table><thead><tr><th>User</th><th>Start</th><th>End</th><th>Duration</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
+}
+
+function updateTimers() {
+  document.querySelectorAll('.timer[data-start]').forEach(el => {
+    const start = new Date(el.dataset.start).getTime();
+    const update = () => { el.textContent = formatDuration(Date.now() - start); };
+    update();
+    const interval = setInterval(update, 1000);
+    el._interval = interval;
+  });
+}
+
+async function loadLOA(status, btn) {
+  setTabActive(btn);
+  setLoading('loaContent');
+  const data = await api('/loa?status=' + status);
+  const el = document.getElementById('loaContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No LOA requests</div>'; return; }
+  const rows = data.map(l => {
+    const actions = status === 'pending' ? `
+      <button class="btn btn-sm btn-approve" onclick="approveLOA(${l.id})">Approve</button>
+      <button class="btn btn-sm btn-deny" onclick="openDenyModal('loa',${l.id})">Deny</button>
+    ` : '';
+    return `<tr>
+      <td>${escapeHtml(l.user_id)}</td>
+      <td>${escapeHtml(l.reason || '—')}</td>
+      <td>${formatDate(l.start_date)}</td>
+      <td>${formatDate(l.end_date)}</td>
+      <td>${statusBadge(l.status || status)}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<table><thead><tr><th>User</th><th>Reason</th><th>Start</th><th>End</th><th>Status</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function approveLOA(id) {
+  await api(`/loa/${id}/approve`, { method: 'POST' });
+  loadLOA('pending');
+}
+
+async function loadApps(status, btn) {
+  setTabActive(btn);
+  setLoading('appsContent');
+  const data = await api('/applications?status=' + status);
+  const el = document.getElementById('appsContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No applications</div>'; return; }
+  const rows = data.map(a => {
+    let answers = '';
+    try {
+      const parsed = JSON.parse(a.answers || '[]');
+      if (Array.isArray(parsed) && parsed.length) {
+        answers = '<ul class="answers-list">' + parsed.map(p =>
+          `<li><div class="q">${escapeHtml(p.question || p.q)}</div><div class="a">${escapeHtml(p.answer || p.a)}</div></li>`
+        ).join('') + '</ul>';
+      }
+    } catch(e) { answers = escapeHtml(a.answers || ''); }
+
+    const actions = status === 'pending' ? `
+      <button class="btn btn-sm btn-approve" onclick="approveApp(${a.id})">Approve</button>
+      <button class="btn btn-sm btn-deny" onclick="openDenyModal('application',${a.id})">Deny</button>
+    ` : '';
+    return `<tr>
+      <td>${escapeHtml(a.user_id)}</td>
+      <td>${escapeHtml(a.template_name || a.type || '—')}</td>
+      <td>${answers || '—'}</td>
+      <td>${statusBadge(a.status || status)}</td>
+      <td>${formatDate(a.created_at || a.submitted_at)}</td>
+      <td>${actions}</td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<table><thead><tr><th>User</th><th>Type</th><th>Answers</th><th>Status</th><th>Date</th><th>Actions</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function approveApp(id) {
+  await api(`/applications/${id}/approve`, { method: 'POST' });
+  loadApps('pending');
+}
+
+function openDenyModal(type, id) {
+  denyState = { type, id };
+  document.getElementById('denyModalTitle').textContent = `Deny ${type === 'loa' ? 'LOA Request' : 'Application'}`;
+  document.getElementById('denyReason').value = '';
+  document.getElementById('denyModal').classList.add('show');
+}
+function closeDenyModal() { document.getElementById('denyModal').classList.remove('show'); }
+
+async function submitDeny() {
+  const reason = document.getElementById('denyReason').value.trim();
+  if (!reason) { document.getElementById('denyReason').style.borderColor = 'var(--danger)'; return; }
+  const endpoint = denyState.type === 'loa' ? `/loa/${denyState.id}/deny` : `/applications/${denyState.id}/deny`;
+  await api(endpoint, { method: 'POST', body: JSON.stringify({ reason }) });
+  closeDenyModal();
+  if (denyState.type === 'loa') loadLOA('pending');
+  else loadApps('pending');
+}
+
+async function loadPoints() {
+  setLoading('pointsContent');
+  const data = await api('/points');
+  const el = document.getElementById('pointsContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No points data</div>'; return; }
+  const rows = data.map((u, i) => `<tr>
+    <td>${i + 1}</td>
+    <td>${escapeHtml(u.user_id)}</td>
+    <td><strong>${u.points ?? u.total_points ?? 0}</strong></td>
+  </tr>`).join('');
+  el.innerHTML = `<table><thead><tr><th>#</th><th>User</th><th>Points</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadModlogs() {
+  setLoading('modlogsContent');
+  const data = await api('/modlogs');
+  const el = document.getElementById('modlogsContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No mod logs</div>'; return; }
+  const rows = data.map(l => `<tr>
+    <td>${escapeHtml(l.action_type || l.type || '—')}</td>
+    <td>${escapeHtml(l.target_id || l.user_id || '—')}</td>
+    <td>${escapeHtml(l.moderator_id || l.mod_id || '—')}</td>
+    <td>${escapeHtml(l.reason || '—')}</td>
+    <td>${formatDate(l.created_at || l.timestamp)}</td>
+  </tr>`).join('');
+  el.innerHTML = `<table><thead><tr><th>Action</th><th>Target</th><th>Moderator</th><th>Reason</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadTickets(status, btn) {
+  setTabActive(btn);
+  setLoading('ticketsContent');
+  const data = await api('/tickets?status=' + status);
+  const el = document.getElementById('ticketsContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No tickets</div>'; return; }
+  const rows = data.map(t => `<tr>
+    <td>${escapeHtml(t.id?.toString() || '—')}</td>
+    <td>${escapeHtml(t.user_id || '—')}</td>
+    <td>${escapeHtml(t.channel_id || '—')}</td>
+    <td>${statusBadge(t.status || status)}</td>
+    <td>${formatDate(t.created_at || t.opened_at)}</td>
+    <td>${t.closed_at ? formatDate(t.closed_at) : '—'}</td>
+  </tr>`).join('');
+  el.innerHTML = `<table><thead><tr><th>ID</th><th>User</th><th>Channel</th><th>Status</th><th>Opened</th><th>Closed</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+async function loadLeaderboard() {
+  setLoading('leaderboardContent');
+  const data = await api('/levels/leaderboard');
+  const el = document.getElementById('leaderboardContent');
+  if (!data || !data.length) { el.innerHTML = '<div class="empty">No leaderboard data</div>'; return; }
+  const rows = data.map((u, i) => {
+    const rankClass = i < 3 ? `rank-${i+1}` : 'rank-default';
+    return `<tr>
+      <td><span class="leaderboard-rank ${rankClass}">${i+1}</span></td>
+      <td>${escapeHtml(u.user_id)}</td>
+      <td>${u.level ?? '—'}</td>
+      <td><strong>${u.xp ?? u.total_xp ?? 0}</strong></td>
+    </tr>`;
+  }).join('');
+  el.innerHTML = `<table><thead><tr><th>#</th><th>User</th><th>Level</th><th>XP</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+</script>
+</body>
+</html>
