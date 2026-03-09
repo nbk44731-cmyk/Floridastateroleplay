@@ -664,21 +664,11 @@ setupAntiRaid(bot);
 
 bot.once('ready', async () => {
     console.log(`Logged in as ${bot.user.tag}`);
-    await initDatabase();
-    await initLevelTables();
-    await initApplicationTables();
-    await ensureSuggestionsColumns();
-    await initCasesTable();
-    await initLogTables();
-    await initAntiRaidTable();
-    await initInviteTable();
-    console.log('Database initialized');
 
     startReminderInterval(bot);
     setupGiveawayInterval(bot);
     setupInviteTracking(bot);
-    startDashboard(bot);
-    console.log('Background intervals started, dashboard running on port 5000');
+    console.log('Background intervals started');
 
     const slashCommands = [
         { name: 'help', description: 'Show all available commands' },
@@ -812,4 +802,16 @@ bot.once('ready', async () => {
     console.log('Bot is ready!');
 });
 
-bot.login(TOKEN);
+(async () => {
+    await initDatabase();
+    await initLevelTables();
+    await initApplicationTables();
+    await ensureSuggestionsColumns();
+    await initCasesTable();
+    await initLogTables();
+    await initAntiRaidTable();
+    await initInviteTable();
+    console.log('Database initialized');
+    startDashboard(bot);
+    bot.login(TOKEN);
+})();
