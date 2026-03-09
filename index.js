@@ -11,6 +11,8 @@ dotenv.config();
 
 // ===== BOT CONFIG =====
 const TOKEN = process.env.DISCORD_TOKEN;  // Use Replit secret
+console.log("Token from env:", TOKEN ? `${TOKEN.substring(0, 20)}...${TOKEN.substring(TOKEN.length - 10)}` : "NOT SET");
+console.log("Token length:", TOKEN ? TOKEN.length : 0);
 const BOT_OWNER_ID = '1372332178905763840';
 const GUILD_ID = '1468369989961646296';
 
