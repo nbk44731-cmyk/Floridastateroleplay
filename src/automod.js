@@ -80,8 +80,12 @@ export async function processAutomod(message, bot) {
         const urls = message.content.match(urlRegex);
         if (urls) {
             const blocked = urls.some(url => {
-                const domain = new URL(url).hostname;
-                return !config.whitelist.some(w => domain.includes(w));
+                try {
+                    const domain = new URL(url).hostname;
+                    return !config.whitelist.some(w => domain.includes(w));
+                } catch (e) {
+                    return true;
+                }
             });
             if (blocked) {
                 try {

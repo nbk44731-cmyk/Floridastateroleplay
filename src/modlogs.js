@@ -130,6 +130,10 @@ export function setupModLogEvents(bot) {
 }
 
 export async function handleModlogsCommand(message, args) {
+    if (!message.member.roles.cache.has(ROLES.STAFF)) {
+        return message.reply('Only staff can view mod logs.');
+    }
+
     const target = message.mentions.users.first();
     if (!target) {
         return message.reply('Usage: `!modlogs <@user>`');

@@ -99,7 +99,12 @@ const HELP_CATEGORIES = {
 bot.on('messageCreate', async (message) => {
     if (message.author.bot) return;
 
-    const acted = await processAutomod(message, bot);
+    let acted = false;
+    try {
+        acted = await processAutomod(message, bot);
+    } catch (e) {
+        console.error('Automod error:', e);
+    }
     if (acted) return;
 
     if (!message.content.startsWith(PREFIX)) return;

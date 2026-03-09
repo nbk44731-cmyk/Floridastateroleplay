@@ -3,11 +3,17 @@ import { DateTime } from 'luxon';
 import { ROLES, BOT_OWNER_ID, CHANNELS } from './config.js';
 import { logAction } from './modlogs.js';
 
+const crossedThresholds = new Map();
+
 async function checkThresholds(bot, userId, totalPoints, guild) {
     const thresholds = await dbAll("SELECT * FROM point_thresholds ORDER BY points_required ASC");
 
+    if (!crossedThresholds.has(userId)) crossedThresholds.set(userId, new Set());
+    const crossed = crossedThresholds.get(userId);
+
     for (const threshold of thresholds) {
-        if (totalPoints >= threshold.points_required) {
+        if (totalPoints >= threshold.points_required && !crossed.has(threshold.points_required)) {
+            crossed.add(threshold.points_required);
             const channel = bot.channels.cache.get(CHANNELS.INFRACTIONS);
             if (channel) {
                 await channel.send({
@@ -26,6 +32,8 @@ async function checkThresholds(bot, userId, totalPoints, guild) {
                 });
             }
             await logAction(bot, 'THRESHOLD', userId, 'SYSTEM', `Threshold reached: ${threshold.action}`, `${totalPoints} points — ${threshold.action_details}`);
+        } else if (totalPoints < threshold.points_required) {
+            crossed.delete(threshold.points_required);
         }
     }
 }

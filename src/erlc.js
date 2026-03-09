@@ -12,6 +12,8 @@ const lastSeenLogs = {
     modcalls: []
 };
 
+const watchlistAlerted = new Set();
+
 let autoLogInterval = null;
 let autoLogChannels = {
     kills: null,
@@ -377,11 +379,15 @@ async function pollLogs(bot) {
             try {
                 const players = await erlcFetch('/server/players');
                 if (players) {
+                    const onlineNames = new Set(players.map(p => p.Player?.split(':')[0]?.toLowerCase()).filter(Boolean));
                     for (const watched of watchlist) {
-                        const found = players.find(p =>
-                            p.Player?.split(':')[0]?.toLowerCase() === watched.roblox_username.toLowerCase()
-                        );
-                        if (found) {
+                        const isOnline = onlineNames.has(watched.roblox_username.toLowerCase());
+                        const alreadyAlerted = watchlistAlerted.has(watched.roblox_username.toLowerCase());
+                        if (isOnline && !alreadyAlerted) {
+                            watchlistAlerted.add(watched.roblox_username.toLowerCase());
+                            const found = players.find(p =>
+                                p.Player?.split(':')[0]?.toLowerCase() === watched.roblox_username.toLowerCase()
+                            );
                             const alertChannel = bot.channels.cache.get(autoLogChannels.modcalls || autoLogChannels.commands || autoLogChannels.kills);
                             if (alertChannel) {
                                 await alertChannel.send({
@@ -392,12 +398,14 @@ async function pollLogs(bot) {
                                         fields: [
                                             { name: 'Reason', value: watched.reason, inline: true },
                                             { name: 'Added By', value: `<@${watched.added_by}>`, inline: true },
-                                            { name: 'Team', value: found.Team || 'N/A', inline: true }
+                                            { name: 'Team', value: found?.Team || 'N/A', inline: true }
                                         ],
                                         timestamp: new Date().toISOString()
                                     }]
                                 });
                             }
+                        } else if (!isOnline && alreadyAlerted) {
+                            watchlistAlerted.delete(watched.roblox_username.toLowerCase());
                         }
                     }
                 }
